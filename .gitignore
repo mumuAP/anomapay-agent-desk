@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.local/
+.env*
+*secret*
+*credential*
+*.pem
+*.key
+*.p12
+*.log
+coverage/
+.DS_Store
+*.tsbuildinfo
+screenshots/pages-*.png

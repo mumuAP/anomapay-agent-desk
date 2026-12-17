@@ -1,0 +1,243 @@
+import * as sdk from "@anomaorg/anoma-app-sdk";
+import {
+  agents,
+  balances,
+  type Agent,
+  type Entry,
+  type Action,
+  type Job,
+  type Worker,
+} from "./ledger";
+
+const vk = sdk.LEGACY_TRANSFER_LOGIC_REF.replace(/^0x/, "");
+const addr = (n: number): `0x${string}` =>
+  `0x${n.toString(16).padStart(40, "0")}`;
+export const wallet = (a: Agent) => addr(0xa001 + agents.indexOf(a));
+const forwarderAddress = addr(0xdead);
+const token: sdk.TokenRegistry = {
+  address: addr(0xbeef),
+  decimals: 0,
+  name: "Demo USDT",
+  symbol: "USDT",
+  network: "bsc",
+  feeEnabled: false,
+};
+let logic: sdk.TransferLogic;
+export async function initialize() {
+  await sdk.initSdk();
+  logic = await sdk.TransferLogic.init(vk);
+}
+export function identity() {
+  const keys = sdk.createUserKeyring();
+  return { keys, address: sdk.getPayAddressFromKeyring(keys) };
+}
+export function identities() {
+  return Object.fromEntries(agents.map((a) => [a, identity()])) as Record<
+    Agent,
+    ReturnType<typeof identity>
+  >;
+}
+type Team = ReturnType<typeof identities>;
+export type Result = {
+  owner: Agent;
+  entry: Entry;
+  ms: number;
+  signed: boolean;
+  unwrap: boolean;
+  json: string;
+  notes: Record<Agent, sdk.AppResource[]>;
+};
+export type Request =
+  | { kind: "Shield"; amount: number }
+  | { kind: "Payout"; jobs: Job[] }
+  | { kind: "Withdraw"; worker: Worker; amount: number };
+
+// SDK Parameters include a secret nullifier key. Drop it before any UI, state or export.
+function inspectable(parameters: sdk.Parameters) {
+  return JSON.stringify(
+    {
+      resources: parameters.resources.map((item) =>
+        "consumed" in item
+          ? {
+              consumed: {
+                resource: item.consumed.resource,
+                witnessData: item.consumed.witnessData,
+              },
+            }
+          : item,
+      ),
+    },
+    (k, v) => {
+      if (/^(privateKey|storageKey|nk|nullifierKey|seed|keyring|ikm)$/i.test(k))
+        throw Error("Unsafe payload field.");
+      return typeof v === "bigint" ? String(v) : v;
+    },
+    2,
+  );
+}
+export async function compile(
+  team: Team,
+  history: Result[],
+  request: Request,
+): Promise<Result> {
+  const owner = request.kind === "Withdraw" ? request.worker : "Boss Agent";
+  const sender = team[owner].keys;
+  const address = wallet(owner);
+  const entry: Entry = {
+    time: new Date().toISOString(),
+    commitments: [],
+    nullifiers: [],
+    ...toAction(request, address),
+  };
+  const expected = balances([...history.map((r) => r.entry), entry]);
+  if (entry.kind === "Payout") {
+    for (const p of entry.payments) {
+      const to = team[p.worker];
+      if (
+        !sdk.isValidPayAddress(to.address) ||
+        sdk.getPayAddressFromKeyring(to.keys) !== to.address
+      )
+        throw Error("Invalid worker Pay Address.");
+      p.encrypted = await sdk.aesEncrypt(
+        to.keys.storageKey,
+        "Completed: " +
+          p.task +
+          " · " +
+          p.amount +
+          " demo USDT credited to " +
+          p.worker +
+          ".",
+      );
+    }
+  }
+  const start = performance.now();
+  const builder = new sdk.TransferBuilder(logic);
+  const prior = history.at(-1)?.notes;
+  let parameters: sdk.Parameters;
+  if (entry.kind === "Shield") {
+    if (history.length) throw Error("Reset before a new deposit.");
+    const mint = logic.createMintResources({
+      userAddress: address,
+      forwarderAddress,
+      token: token.address,
+      quantity: BigInt(entry.amount),
+      keyring: sender,
+    });
+    parameters = builder.buildMintParameters(
+      mint,
+      { deadline: 0, nonce: "0", signature: "0x" + "11".repeat(65) },
+      address,
+      token.address,
+      sender,
+    );
+  } else {
+    const pub = sdk.extractUserPublicKeys(sender);
+    const config: sdk.SupportedChainConfig = {
+      chainId: 56,
+      network: "bsc",
+      enabled: false,
+      testnet: false,
+      protocolAdapterAddress: addr(0xca11),
+      transferLogicVerifyingKey: vk,
+      forwarderAddress,
+      genericCallForwarderAddress: addr(0xabcd),
+      genericCallLogicVerifyingKey: vk,
+      percentageFee: 0,
+      baseFee: 0,
+      resourceFee: 0,
+      tokens: [token],
+      feePublicKeys: pub,
+    };
+    const draft = new sdk.ParametersDraftResolver(
+      builder,
+      pub,
+      sender.nullifierKeyPair.nk,
+      config,
+    );
+    if (entry.kind === "Payout") {
+      for (const p of entry.payments)
+        draft.addReceiver({
+          type: "AnomaAddress",
+          userPublicKeys: sdk.decodePayAddress(team[p.worker].address),
+          token,
+          quantity: BigInt(p.amount),
+        });
+    } else
+      draft.addReceiver({
+        type: "EvmAddress",
+        address,
+        token,
+        quantity: BigInt(entry.amount),
+      });
+    parameters = new sdk.PayloadBuilder(draft.build(prior?.[owner] ?? []))
+      .withAuthorization(sender.authorityKeyPair.privateKey)
+      .build();
+  }
+  const used = sdk.getConsumedResources(parameters);
+  const created = sdk.getCreatedResources(parameters);
+  const commitment = (r: sdk.AppResource | (typeof used)[number]["resource"]) =>
+    sdk.Resource.decode(r).commitment().toHex();
+  entry.commitments = created.map((c) => commitment(c.resource));
+  entry.nullifiers = used.map((u) =>
+    sdk.Resource.decode(u.resource)
+      .nullifier(new sdk.NullifierKey(sender.nullifierKeyPair.nk))
+      .toHex(),
+  );
+  const spent = new Set(used.map((u) => commitment(u.resource)));
+  const notes = {} as Result["notes"];
+  for (const a of agents) {
+    const mine = sdk.getOwnedCreatedResources(
+      created,
+      team[a].keys.encryptionKeyPair.publicKey,
+    );
+    notes[a] = [
+      ...(prior?.[a] ?? []).filter((n) => !spent.has(commitment(n))),
+      ...mine.map((c) => ({
+        ...c.resource,
+        chainId: 56,
+        network: "bsc",
+        erc20TokenAddress: token.address,
+        forwarder: forwarderAddress,
+      })),
+    ];
+    if (
+      notes[a].reduce((sum, r) => sum + BigInt(r.quantity), 0n) !==
+      BigInt(expected[a])
+    )
+      throw Error("Resource balance mismatch.");
+  }
+  const signed = used.some(
+    (u) =>
+      !!u.witnessData.TokenTransferPersistent?.senderAuthorizationSignature,
+  );
+  const unwrap = created.some(
+    (c) => !!c.witnessData.TokenTransferEphemeralUnwrap,
+  );
+  if (
+    (entry.kind !== "Shield" && !signed) ||
+    (entry.kind === "Withdraw" && !unwrap)
+  )
+    throw Error("Missing ARM witness.");
+  return {
+    owner,
+    entry,
+    notes,
+    signed,
+    unwrap,
+    ms: performance.now() - start,
+    json: inspectable(parameters),
+  };
+}
+function toAction(r: Request, address: string): Action {
+  if (r.kind === "Payout")
+    return {
+      kind: r.kind,
+      payments: r.jobs.map(({ task, worker, amount }) => ({
+        task,
+        worker,
+        amount,
+        encrypted: "",
+      })),
+    };
+  return { ...r, address };
+}

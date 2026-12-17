@@ -1,0 +1,97 @@
+export const agents = [
+  "Boss Agent",
+  "Research",
+  "Summary",
+  "Translation",
+] as const;
+export const workers = ["Research", "Summary", "Translation"] as const;
+export const roles = [...agents, "External Observer", "Auditor"] as const;
+export type Agent = (typeof agents)[number];
+export type Worker = (typeof workers)[number];
+export type Role = (typeof roles)[number];
+export type Job = { worker: Worker; task: string; amount: number };
+export type Payment = Job & { encrypted: string };
+export type Action =
+  | { kind: "Shield"; amount: number; address: string }
+  | { kind: "Payout"; payments: Payment[] }
+  | { kind: "Withdraw"; amount: number; address: string; worker: Worker };
+export type Signals = {
+  commitments: string[];
+  nullifiers: string[];
+  time: string;
+};
+export type Entry = Action & Signals;
+export type Grant = { totals: boolean; items: number[] };
+export const initialGrant: Grant = { totals: false, items: [] };
+
+export function checkAmount(n: number) {
+  if (!Number.isSafeInteger(n) || n < 1 || n > 1_000_000)
+    throw Error("Use whole units from 1 to 1,000,000.");
+}
+export function balances(entries: Entry[]) {
+  const funds: Record<Agent, number> = {
+    "Boss Agent": 0,
+    Research: 0,
+    Summary: 0,
+    Translation: 0,
+  };
+  for (const e of entries) {
+    if (e.kind === "Payout") {
+      if (!e.payments.length) throw Error("Select at least one worker.");
+      for (const p of e.payments) {
+        checkAmount(p.amount);
+        if (!p.task.trim()) throw Error("Enter a task for each worker.");
+        funds["Boss Agent"] -= p.amount;
+        funds[p.worker] += p.amount;
+      }
+    } else {
+      checkAmount(e.amount);
+      if (e.kind === "Shield") funds["Boss Agent"] += e.amount;
+      else funds[e.worker] -= e.amount;
+    }
+    if (Object.values(funds).some((n) => n < 0))
+      throw Error("Insufficient shielded balance.");
+  }
+  return funds;
+}
+export function publicView(entries: Entry[]) {
+  let pool = 0;
+  const history = entries.map(({ time, commitments, nullifiers, ...e }) => {
+    const signal = { time, commitments, nullifiers };
+    if (e.kind === "Payout")
+      return { ...signal, kind: "Shielded activity" as const };
+    pool += e.kind === "Shield" ? e.amount : -e.amount;
+    return { ...signal, kind: e.kind, address: e.address, amount: e.amount };
+  });
+  return { pool, history };
+}
+export function privateView(entries: Entry[], role: Role, grant: Grant) {
+  const payments = entries.flatMap((e) =>
+    e.kind === "Payout" ? e.payments : [],
+  );
+  const details = payments.map(({ worker, amount, task }) => ({
+    worker,
+    amount,
+    task,
+  }));
+  if (role === "Auditor")
+    return {
+      type: "audit" as const,
+      totals: grant.totals
+        ? {
+            count: payments.length,
+            total: payments.reduce((a, p) => a + p.amount, 0),
+          }
+        : null,
+      items: details.filter((_, i) => grant.items.includes(i)),
+    };
+  if (role === "External Observer") return { type: "observer" as const };
+  const balance = balances(entries)[role];
+  if (role === "Boss Agent")
+    return { type: "boss" as const, balance, items: details };
+  return {
+    type: "worker" as const,
+    balance,
+    items: payments.filter((p) => p.worker === role),
+  };
+}
