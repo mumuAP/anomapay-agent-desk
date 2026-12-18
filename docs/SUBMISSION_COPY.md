@@ -17,7 +17,7 @@ The browser uses Anoma SDK 2.0.1 and ARM Rust-WASM to create identities, validat
 - [Source code](https://github.com/mumuAP/anomapay-agent-desk)
 - [Website](https://mumuap.github.io/anomapay-agent-desk/)
 - X post · [X POST LINK]
-- Video · [VIDEO LINK]
+- Video · https://mumuap.github.io/anomapay-agent-desk/demo.mp4
 
 ## X draft
 

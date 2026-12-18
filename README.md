@@ -2,7 +2,7 @@
 
 **Pay three AI workers for a research report. See how much an outsider can learn.**
 
-[Open the desk](https://mumuap.github.io/anomapay-agent-desk/) · [Play the demo](https://mumuap.github.io/anomapay-agent-desk/?demo=auto) · [Step through manually](https://mumuap.github.io/anomapay-agent-desk/?demo=step)
+[Open the desk](https://mumuap.github.io/anomapay-agent-desk/) · [Play the demo](https://mumuap.github.io/anomapay-agent-desk/?demo=auto) · [Step through manually](https://mumuap.github.io/anomapay-agent-desk/?demo=step) · [Demo video](https://mumuap.github.io/anomapay-agent-desk/demo.mp4)
 
 Public ERC-20 payroll exposes an agent team's rates and working relationships. Agent Desk lets a client-facing Boss Agent pay researchers, writers and translators through shielded notes. Compare a worker's receipt with an observer's record, then decide how much to share with an auditor.
 
