@@ -157,7 +157,7 @@ it("conserves value and limits each view after every move in 150 shuffled rounds
         pending.push({
           ...signal,
           kind: "Withdraw",
-          worker: p.worker,
+          worker: p.worker as import("../src/ledger").Worker,
           amount: 1 + random(p.amount),
           address: "out",
         });

@@ -42,7 +42,7 @@ export type Result = {
 };
 export type Request =
   | { kind: "Shield"; amount: number }
-  | { kind: "Payout"; jobs: Job[] }
+  | { kind: "Payout"; jobs: Job[]; sender?: Agent }
   | { kind: "Withdraw"; worker: Worker; amount: number };
 
 // SDK Parameters include a secret nullifier key. Drop it before any UI, state or export.
@@ -73,7 +73,12 @@ export async function compile(
   history: Result[],
   request: Request,
 ): Promise<Result> {
-  const owner = request.kind === "Withdraw" ? request.worker : "Boss Agent";
+  const owner =
+    request.kind === "Withdraw"
+      ? request.worker
+      : request.kind === "Payout"
+        ? (request.sender ?? "Boss Agent")
+        : "Boss Agent";
   const sender = team[owner].keys;
   const address = wallet(owner);
   const entry: Entry = {
@@ -85,7 +90,21 @@ export async function compile(
   const expected = balances([...history.map((r) => r.entry), entry]);
   if (entry.kind === "Payout") {
     for (const p of entry.payments) {
-      const to = team[p.worker];
+      const to = agents.includes(p.worker as Agent)
+        ? team[p.worker as Agent]
+        : undefined;
+      if (!to) {
+        if (
+          !p.address ||
+          !sdk.isValidPayAddress(p.address) ||
+          agents.some((a) => team[a].address === p.address)
+        )
+          throw Error("Invalid worker Pay Address.");
+        continue;
+      }
+      if (p.address && p.address !== to.address)
+        throw Error("Invalid worker Pay Address.");
+      p.address = to.address;
       if (
         !sdk.isValidPayAddress(to.address) ||
         sdk.getPayAddressFromKeyring(to.keys) !== to.address
@@ -108,7 +127,6 @@ export async function compile(
   const prior = history.at(-1)?.notes;
   let parameters: sdk.Parameters;
   if (entry.kind === "Shield") {
-    if (history.length) throw Error("Reset before a new deposit.");
     const mint = logic.createMintResources({
       userAddress: address,
       forwarderAddress,
@@ -161,6 +179,17 @@ export async function compile(
     )
       throw Error("Resource balance mismatch.");
   }
+  if (entry.kind === "Payout") {
+    for (const p of entry.payments) {
+      const pub = sdk.decodePayAddress(p.address!);
+      const found = sdk.getOwnedCreatedResources(
+        created,
+        pub.encryptionPublicKey,
+      );
+      if (!found.some((n) => n.resource.quantity === units(p.amount)))
+        throw Error("Receiver output mismatch.");
+    }
+  }
   const signed = used.some(
     (u) =>
       !!u.witnessData.TokenTransferPersistent?.senderAuthorizationSignature,
@@ -187,7 +216,9 @@ function toAction(r: Request, address: string): Action {
   if (r.kind === "Payout")
     return {
       kind: r.kind,
-      payments: r.jobs.map(({ task, worker, amount }) => ({
+      sender: r.sender ?? "Boss Agent",
+      payments: r.jobs.map(({ task, worker, amount, address }) => ({
+        address,
         task,
         worker,
         amount,
@@ -202,7 +233,8 @@ function spendDraft(
   history: Result[],
   entry: Extract<Action, { kind: "Payout" | "Withdraw" }>,
 ) {
-  const owner = entry.kind === "Withdraw" ? entry.worker : "Boss Agent";
+  const owner =
+    entry.kind === "Withdraw" ? entry.worker : (entry.sender ?? "Boss Agent");
   const sender = team[owner].keys;
   const address = wallet(owner);
   const prior = history.at(-1)?.notes;
@@ -219,7 +251,9 @@ function spendDraft(
     for (const p of entry.payments)
       draft.addReceiver({
         type: "AnomaAddress",
-        userPublicKeys: sdk.decodePayAddress(team[p.worker].address),
+        userPublicKeys: sdk.decodePayAddress(
+          p.address ?? team[p.worker as Agent].address,
+        ),
         token,
         quantity: units(p.amount),
       });

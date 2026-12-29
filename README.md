@@ -22,6 +22,8 @@ Local simulation uses the [public BSC configuration](https://pay.v2.prod.heliax.
 - **Signed receipts.** Pay the default batch. As Boss Agent export 60 across three payments. As Research export only the statement that one payment was at least 20. Open **Verify Receipt** and load the last export or paste the original JSON. Choose **Tamper 1 character** to see verification fail. These signed local claims establish neither on-chain payment nor an independent range proof.
 - **Backups and settlement.** In Agent identities, use a unique passphrase to download an encrypted backup of all four demo identities. Restore before funding, then check the allowlist. The file excludes balances, history and receipt signing keys. Live Mode offers a readiness check and always blocks submission. There is no silent fallback to the simulator.
 
+**Contacts & deposits** accepts an external nickname and valid Pay Address without the recipient's keyring. Add another deposit to combine notes. Use **Forward earnings** as a worker. Contacts are temporary. External outputs can be inspected but cannot be spent by this desk.
+
 ## One-minute tour
 
 1. **0–10s** · Open Agent identities. Inspect a public Pay Address, tamper with a character and watch validation fail. Close the dialog.

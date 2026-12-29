@@ -1,5 +1,7 @@
 import { isValidPayAddress } from "@anomaorg/anoma-app-sdk";
 import {
+  agents,
+  type Agent,
   checkAmount,
   balances,
   workers,
@@ -8,7 +10,7 @@ import {
   type Worker,
 } from "./ledger";
 
-export type Directory = Record<Worker, { address: string }>;
+export type Directory = Record<Agent, { address: string }>;
 export type Policy = {
   cap: number;
   daily: number;
@@ -29,11 +31,11 @@ export function defaultsFor(team: Directory): Policy {
   };
 }
 export const snapshot = (jobs: Job[], team: Directory): Order[] =>
-  jobs.map(({ worker, task, amount }) => ({
+  jobs.map(({ worker, task, amount, address }) => ({
     worker,
     task,
     amount,
-    address: team[worker].address,
+    address: address ?? team[worker as Agent]?.address ?? "",
   }));
 export function spentToday(
   entries: Entry[],
@@ -61,6 +63,7 @@ export function assess(
   team: Directory,
   entries: Entry[],
   now = new Date(),
+  sender: Agent = "Boss Agent",
 ): Decision {
   const block = (reason: string): Decision => ({ state: "blocked", reason });
   if (policy.storageError)
@@ -74,7 +77,10 @@ export function assess(
   )
     return block("Set whole limits from 0 to 1,000,000.");
   if (!orders.length) return block("Select at least one worker.");
-  if (new Set(orders.map((o) => o.worker)).size !== orders.length)
+  if (
+    new Set(orders.map((o) => o.worker)).size !== orders.length ||
+    new Set(orders.map((o) => o.address)).size !== orders.length
+  )
     return block("Duplicate worker in batch.");
   let sum = 0;
   for (const o of orders) {
@@ -85,15 +91,17 @@ export function assess(
     }
     if (!o.task.trim()) return block("Enter a task for each worker.");
     if (
-      !workers.includes(o.worker) ||
+      o.address === team[sender].address ||
+      (agents.includes(o.worker as Agent)
+        ? team[o.worker as Agent].address !== o.address
+        : agents.some((a) => team[a].address === o.address)) ||
       !isValidPayAddress(o.address) ||
-      team[o.worker].address !== o.address ||
       !policy.allowed.includes(o.address)
     )
       return block(o.worker + " is not on the Pay Address allowlist.");
     sum += o.amount;
   }
-  if (sum > balances(entries)["Boss Agent"])
+  if (sum > balances(entries)[sender])
     return block("Insufficient shielded balance.");
   if (orders.some((o) => o.amount > policy.cap))
     return block("Per-payment cap exceeded.");

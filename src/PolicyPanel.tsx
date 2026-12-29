@@ -198,7 +198,7 @@ export function Diff({
                 <ChevronRight />
                 {j.worker} · {j.amount || 0} demo USDT
               </span>
-              <code>{wallet(j.worker)}</code>
+              <code>{wallet(j.worker as import("./ledger").Worker)}</code>
             </div>
           ))}
           <p>Anyone could map this team and compare rates.</p>

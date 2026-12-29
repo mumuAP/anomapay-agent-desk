@@ -1,0 +1,57 @@
+.tools {
+  padding: 16px 22px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.tools summary {
+  font-size: 15px;
+  font-weight: 800;
+}
+.tools h3 {
+  margin: 18px 0 10px;
+}
+.tools p,
+.tools label {
+  font-size: 13px;
+  margin: 8px 0;
+}
+.toolrow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.tools input,
+.tools select {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  font: inherit;
+}
+.tools button {
+  font-size: 13px;
+  padding: 9px 12px;
+}
+.tools .line {
+  flex-wrap: wrap;
+}
+.tools textarea {
+  width: 100%;
+  min-height: 94px;
+}
+.tools code {
+  word-break: break-all;
+}
+@media (max-width: 620px) {
+  .toolrow {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .tools {
+    padding: 14px;
+  }
+}

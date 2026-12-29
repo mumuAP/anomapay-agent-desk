@@ -63,6 +63,8 @@ import { ReceiptExport, Verifier } from "./SecurityPanels";
 import { issueKey } from "./receipts";
 import "./style.css";
 import "./controls.css";
+import "./tools.css";
+import { Contacts, starter, type Contact } from "./Contacts";
 const local = new LocalArmAdapter();
 function newIssuer() {
   const issuer = issueKey();
@@ -117,6 +119,20 @@ function Amount({
 function App() {
   const [team, setTeam] = useState(identities);
 
+  const [contacts, setContacts] = useState<Contact[]>(() => starter(team));
+  function updateContacts(next: Contact[]) {
+    const added = next
+      .filter((c) => !contacts.some((k) => k.address === c.address))
+      .map((c) => c.address);
+    setContacts(next);
+    configure({
+      ...policy,
+      allowed: [
+        ...policy.allowed.filter((a) => next.some((c) => c.address === a)),
+        ...added,
+      ],
+    });
+  }
   const [policy, configure] = useState(() => refreshLimits(defaultsFor(team)));
   const [pending, queue] = useState<Order[] | null>(null);
   const [notice, note] = useState("");
@@ -157,6 +173,7 @@ function App() {
   function reset(start = false) {
     const fresh = start ? { ...team, [boss]: identity() } : identities();
     setTeam(fresh);
+    if (!start) setContacts(starter(fresh));
     configure(refreshLimits(start ? policy : defaultsFor(fresh)));
     queue(null);
     note("");
@@ -174,6 +191,7 @@ function App() {
   }
   function replaceTeam(next: Team) {
     setTeam(next);
+    setContacts(starter(next));
     configure({
       ...policy,
 
@@ -273,7 +291,14 @@ function App() {
       if (req.kind === "Payout") configure(current);
       if (req.kind === "Payout" && !approved) {
         const orders = snapshot(req.jobs, team);
-        const d = assess(current, orders, team, entries);
+        const d = assess(
+          current,
+          orders,
+          team,
+          entries,
+          new Date(),
+          req.sender,
+        );
         if (d.state === "review") {
           queue(orders);
           play(false);
@@ -373,7 +398,10 @@ function App() {
   function selectStep(i: number) {
     advance(0);
     if (i === 2 && view.type === "boss" && view.items.length) {
-      switchRole(view.items[0].worker);
+      const first = view.items.find((p) =>
+        workers.includes(p.worker as Worker),
+      );
+      if (first) switchRole(first.worker as Worker);
       return;
     }
     if (i < 2 && role !== boss) switchRole(boss);
@@ -465,6 +493,20 @@ function App() {
         <Network />
         <div className="grid">
           <div className="stack">
+            {(view.type === "boss" || view.type === "worker") && (
+              <Contacts
+                key={role}
+                sender={role as import("./ledger").Agent}
+                team={team}
+                contacts={contacts}
+                entries={entries}
+                busy={running || !!pending}
+                policy={policy}
+                run={run}
+                update={updateContacts}
+              />
+            )}
+
             <article className="card">
               {(view.type === "boss" ||
                 (view.type === "worker" && view.items.length > 0)) && (
@@ -551,7 +593,7 @@ function App() {
                             >
                               View payout <ArrowRight />
                             </button>
-                            {showResult(0)}
+                            {showResult(mine.length - 1)}
                           </>
                         )}
                       </>
@@ -687,7 +729,7 @@ function App() {
                                 </button>
                               </>
                             )}
-                            {showResult(0)}
+                            {showResult(mine.length - 1)}
                           </>
                         ) : (
                           <>
@@ -701,15 +743,22 @@ function App() {
                       </>
                     ) : (
                       <>
-                        <h2>Choose a worker to withdraw</h2>
+                        <h2>
+                          {view.items.some((p) =>
+                            workers.includes(p.worker as Worker),
+                          )
+                            ? "Choose a worker to withdraw"
+                            : "External payment compiled"}
+                        </h2>
                         <p>
-                          Switch to a paid worker’s view to inspect their
-                          receipt and withdraw earnings.
+                          Only local workers can inspect earnings here. External
+                          recipients keep their own keys.
                         </p>
                         <div className="actions">
                           {view.items
                             .filter(
                               (p, i, a) =>
+                                workers.includes(p.worker as Worker) &&
                                 a.findIndex((j) => j.worker === p.worker) === i,
                             )
                             .map((p) => (
@@ -719,10 +768,10 @@ function App() {
                                 key={p.worker}
                                 onClick={() => {
                                   advance(0);
-                                  switchRole(p.worker);
+                                  switchRole(p.worker as Worker);
                                 }}
                               >
-                                <Avatar role={p.worker} />
+                                <Avatar role={p.worker as Worker} />
                                 {p.worker}
                                 <ArrowRight />
                               </button>

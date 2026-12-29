@@ -26,13 +26,19 @@ export class LocalArmAdapter implements SettlementAdapter {
         orders,
         team,
         history.map((r) => r.entry),
+        new Date(),
+        request.sender,
       );
       if (decision.state === "blocked") throw new PolicyError(decision.reason);
       if (approval && JSON.stringify(orders) !== JSON.stringify(approval))
         throw new PolicyError("Approval no longer matches the batch.");
       if (decision.state === "review" && !approval)
         throw new PolicyError("Human approval required.");
-      return compile(team, history, { kind: "Payout", jobs: orders });
+      return compile(team, history, {
+        kind: "Payout",
+        jobs: orders,
+        sender: request.sender,
+      });
     }
     return compile(team, history, request);
   }

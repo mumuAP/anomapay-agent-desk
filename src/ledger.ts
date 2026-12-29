@@ -9,11 +9,16 @@ export const roles = [...agents, "External Observer", "Auditor"] as const;
 export type Agent = (typeof agents)[number];
 export type Worker = (typeof workers)[number];
 export type Role = (typeof roles)[number];
-export type Job = { worker: Worker; task: string; amount: number };
+export type Job = {
+  worker: string;
+  task: string;
+  amount: number;
+  address?: string;
+};
 export type Payment = Job & { encrypted: string };
 export type Action =
   | { kind: "Shield"; amount: number; address: string }
-  | { kind: "Payout"; payments: Payment[] }
+  | { kind: "Payout"; payments: Payment[]; sender?: Agent }
   | { kind: "Withdraw"; amount: number; address: string; worker: Worker };
 export type Signals = {
   commitments: string[];
@@ -41,8 +46,9 @@ export function balances(entries: Entry[]) {
       for (const p of e.payments) {
         checkAmount(p.amount);
         if (!p.task.trim()) throw Error("Enter a task for each worker.");
-        funds["Boss Agent"] -= p.amount;
-        funds[p.worker] += p.amount;
+        funds[e.sender ?? "Boss Agent"] -= p.amount;
+        if (agents.includes(p.worker as Agent))
+          funds[p.worker as Agent] += p.amount;
       }
     } else {
       checkAmount(e.amount);
@@ -67,7 +73,9 @@ export function publicView(entries: Entry[]) {
 }
 export function privateView(entries: Entry[], role: Role, grant: Grant) {
   const payments = entries.flatMap((e) =>
-    e.kind === "Payout" ? e.payments : [],
+    e.kind === "Payout" && (!e.sender || e.sender === "Boss Agent")
+      ? e.payments
+      : [],
   );
   const details = payments.map(({ worker, amount, task }) => ({
     worker,
@@ -92,6 +100,8 @@ export function privateView(entries: Entry[], role: Role, grant: Grant) {
   return {
     type: "worker" as const,
     balance,
-    items: payments.filter((p) => p.worker === role),
+    items: entries.flatMap((e) =>
+      e.kind === "Payout" ? e.payments.filter((p) => p.worker === role) : [],
+    ),
   };
 }
