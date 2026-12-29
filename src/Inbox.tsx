@@ -11,6 +11,7 @@ import {
 } from "./intents";
 import { save } from "./SecurityPanels";
 import { envelope } from "./note";
+import { phrase } from "./phrase";
 import { short } from "./Panels";
 
 const used = (id: string) => "anomapay-agent-desk.paid." + id;
@@ -29,6 +30,7 @@ export function Inbox({
   events: Event[];
   log: (event: Event) => void;
 }) {
+  const [sentence, type] = useState("");
   const [raw, write] = useState(""),
     [message, say] = useState(""),
     [contact, choose] = useState("");
@@ -96,6 +98,33 @@ export function Inbox({
   return (
     <details className="card tools">
       <summary>Agent inbox · review requests</summary>
+      <p>
+        English or Chinese · local rules only, no AI. Review the resulting draft
+        before approval.
+      </p>
+      <div className="toolrow">
+        <input
+          aria-label="Payment instruction"
+          placeholder="pay Research 25 for the report"
+          maxLength={180}
+          value={sentence}
+          onChange={(e) => type(e.target.value)}
+        />
+        <button
+          disabled={busy}
+          onClick={() => {
+            try {
+              write(JSON.stringify(phrase(sentence, contacts), null, 2));
+              say("Unsigned draft. Confirm recipient, amount and purpose.");
+            } catch {
+              write("");
+              say("Check the contact and use the example sentence format.");
+            }
+          }}
+        >
+          Draft request
+        </button>
+      </div>
       <p>
         Paste a v1 request or load a signed Research example. Nothing runs
         without human approval.
