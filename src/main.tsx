@@ -64,6 +64,7 @@ import { issueKey } from "./receipts";
 import "./style.css";
 import "./controls.css";
 import "./tools.css";
+import { Batch } from "./Batch";
 import { Edges } from "./Edges";
 import { Inbox } from "./Inbox";
 import type { Event as DecisionEvent } from "./intents";
@@ -527,6 +528,17 @@ function App() {
               />
             )}
 
+            {role === boss && (
+              <Batch
+                sender={boss}
+                team={team}
+                contacts={contacts}
+                entries={entries}
+                busy={running || !!pending}
+                run={run}
+                policy={policy}
+              />
+            )}
             <NoteExports
               key={role + mine.length}
               team={team}
