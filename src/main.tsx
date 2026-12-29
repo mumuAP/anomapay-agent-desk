@@ -64,6 +64,7 @@ import { issueKey } from "./receipts";
 import "./style.css";
 import "./controls.css";
 import "./tools.css";
+import { Edges } from "./Edges";
 import { Inbox } from "./Inbox";
 import type { Event as DecisionEvent } from "./intents";
 import { Contacts, starter, type Contact } from "./Contacts";
@@ -587,6 +588,11 @@ function App() {
                         </div>
                         {!history.length ? (
                           <>
+                            <Edges
+                              entries={entries}
+                              amount={deposit}
+                              address={wallet(boss)}
+                            />
                             <label className="caption">Deposit amount</label>
                             <div className="form">
                               <Amount
@@ -926,6 +932,13 @@ function App() {
                           stays private.
                         </p>
                         <code>{wallet(role as Worker)}</code>
+                        {view.balance > 0 && (
+                          <Edges
+                            entries={entries}
+                            amount={withdraw}
+                            address={wallet(role as Worker)}
+                          />
+                        )}
                         {view.balance > 0 && (
                           <div className="form">
                             <Amount

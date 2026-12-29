@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { isValidPayAddress } from "@anomaorg/anoma-app-sdk";
 import { agents, workers, type Agent, type Entry } from "./ledger";
+import { Edges } from "./Edges";
+import { wallet } from "./arm";
 import type { Team, Request } from "./arm";
 import { type Order, type Policy, assess } from "./guardrails";
 import { short } from "./Panels";
@@ -112,6 +114,9 @@ export function Contacts({
               Add contact
             </button>
           </div>
+          {entries.length > 0 && (
+            <Edges entries={entries} amount={topup} address={wallet(sender)} />
+          )}
           {entries.length > 0 && (
             <div className="toolrow">
               <input
