@@ -12,7 +12,6 @@ import {
   RotateCcw,
   Wallet,
   FileCheck2,
-  Eye,
 } from "lucide-react";
 import { aesDecrypt } from "@anomaorg/anoma-app-sdk";
 import {
@@ -64,6 +63,7 @@ import { issueKey } from "./receipts";
 import "./style.css";
 import "./controls.css";
 import "./tools.css";
+import { PublicActivity } from "./PublicActivity";
 import { Batch } from "./Batch";
 import { Edges } from "./Edges";
 import { Inbox } from "./Inbox";
@@ -984,42 +984,7 @@ function App() {
                   </div>
                 </>
               )}
-              {view.type === "observer" && (
-                <div className="body">
-                  <h2>
-                    <Eye /> Public activity
-                  </h2>
-                  <p>
-                    Open an event to inspect public commitments and nullifiers.
-                    Ownership stays hidden.
-                  </p>
-                  {!entries.length && <p>No public events yet.</p>}
-                  {entries.map((e, i) => (
-                    <div className="event" key={i}>
-                      <h3>
-                        {e.kind === "Payout"
-                          ? "Shielded activity"
-                          : e.kind + " · " + e.amount + " demo USDT"}
-                      </h3>
-                      <code>{e.time}</code>
-                      {e.kind === "Payout" ? (
-                        <p>Sender, recipient and amount hidden.</p>
-                      ) : (
-                        <code>{e.address}</code>
-                      )}
-                      <details>
-                        <summary>Public signals</summary>
-                        {e.commitments.map((t) => (
-                          <code key={t}>Commitment {t}</code>
-                        ))}
-                        {e.nullifiers.map((t) => (
-                          <code key={t}>Nullifier {t}</code>
-                        ))}
-                      </details>
-                    </div>
-                  ))}
-                </div>
-              )}
+              {view.type === "observer" && <PublicActivity entries={entries} />}
               {view.type === "audit" && (
                 <div className="body">
                   <h2>

@@ -1,0 +1,14 @@
+# Changelog
+
+## Unreleased · Agent intents
+
+- Compile using the public BSC snapshot and scale whole demo USDT into 18-decimal base units. Check configuration and contract bytecode on demand.
+- Add contacts, repeat deposits, multi-note selection, worker forwarding, edge reminders and validated CSV batches.
+- Open one ARM note with an authority signature and a local Merkle path. Continue to verify older signed statements.
+- Review signed or unsigned requests, draft with English or Chinese rules, set recipient limits and export decisions.
+- Run the local CLI or six read-only and proposal tools over MCP stdio. Human decisions stay outside MCP.
+- Provide an inactive CI example in ci/github-actions-ci.yml. No deployment steps.
+
+## Previous demo
+
+- Added policy controls with persistent daily spend and pause, signed statements and encrypted identity backups. The demo-v2.mp4 recording covers this version.
