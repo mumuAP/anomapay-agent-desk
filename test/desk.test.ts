@@ -1,3 +1,4 @@
+import { units } from "../src/config";
 import "./wasm-loader.mjs";
 import { beforeAll, it, expect } from "vitest";
 import * as sdk from "@anomaorg/anoma-app-sdk";
@@ -75,9 +76,7 @@ it("mints, spends the minted note, recognizes outputs, signs and unwraps with ch
   expect(batch.entry.commitments).toHaveLength(4);
   expect(batch.entry.nullifiers).toHaveLength(1);
   for (const [i, a] of agents.entries()) {
-    expect(batch.notes[a].map((n) => Number(n.quantity))).toEqual([
-      40 - i * 10,
-    ]);
+    expect(batch.notes[a].map((n) => n.quantity)).toEqual([units(40 - i * 10)]);
     if (batch.entry.kind === "Payout" && i > 0) {
       const receipt = batch.entry.payments[i - 1].encrypted;
       expect(await sdk.aesDecrypt(team[a].keys.storageKey, receipt)).toContain(
@@ -96,7 +95,7 @@ it("mints, spends the minted note, recognizes outputs, signs and unwraps with ch
   results.push(withdrawal);
   expect(withdrawal.signed && withdrawal.unwrap).toBe(true);
   expect(withdrawal.entry.commitments).toHaveLength(2);
-  expect(Number(withdrawal.notes.Research[0].quantity)).toBe(20);
+  expect(withdrawal.notes.Research[0].quantity).toBe(units(20));
   for (const r of results) {
     expect(
       /"(nullifierKey|nk|seed|storageKey|privateKey|keyring)"/i.test(r.json),

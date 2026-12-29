@@ -23,7 +23,7 @@ Browser memory
 5. **Receipt.** `aesEncrypt` encrypts a completion message under the worker's storage key. Only the corresponding worker view calls `aesDecrypt`. The task and amount are also ordinary accounting fields visible to the boss. Receipt encryption does not conceal those fields from their creator.
 6. **Withdraw.** An EvmAddress receiver spends that worker's note through the same resolver and signing path. Withdrawing 10 from 30 creates one ephemeral unwrap and 20 in private change. Withdrawing the full balance leaves no change. The public pool falls by 10 in the first example. Internal payouts never change that total.
 
-The local chain descriptor uses BSC ID 56, placeholder addresses, zero fees, zero token decimals and no RPC URL. Amounts must be positive integers up to one million. One deposit can fund several batches and withdrawals. Reset rotates identities and starts a fresh ledger. The browser retains the desk’s UTC daily total, day, daily cap and pause flag in localStorage. It uses no persistent browser key storage, wallet or analytics.
+The local chain descriptor uses BSC ID 56, a pinned public BSC forwarder, adapter and logic key, zero simulated fees, 18 USDT decimals and no RPC URL. Amounts must be positive integers up to one million. One deposit can fund several batches and withdrawals. Reset rotates identities and starts a fresh ledger. The browser retains the desk’s UTC daily total, day, daily cap and pause flag in localStorage. It uses no persistent browser key storage, wallet or analytics.
 
 ## Decisions before payment
 

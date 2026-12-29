@@ -214,7 +214,7 @@ export function Reality() {
             <Globe /> Simulated
           </h3>
           <p>Agent tasks, balances, public activity and role-based views.</p>
-          <p>Demo USDT, placeholder contracts and deposit Permit2 signature.</p>
+          <p>Demo USDT, synthetic wallets and deposit Permit2 signature.</p>
           <p>No wallet, proofs, network submission or backend connection.</p>
         </section>
       </div>

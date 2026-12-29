@@ -10,6 +10,10 @@ This independent BNB Privacy Hackathon entry explores the **AnomaPay** track. Th
 
 ![Settlement desk with public and private views](screenshots/local-desk.png)
 
+## BSC configuration
+
+Local simulation uses the [public BSC configuration](https://pay.v2.prod.heliax.app/configuration/all) captured on 2026-12-29, including USDT with 18 decimals. The form accepts whole demo units. The compiler scales them to bigint base units. Refresh checks the official endpoint on demand. Changed parameters require a reviewed snapshot update to keep the note domain stable. Synthetic wallets and placeholder Permit2 remain. No proofs, broadcast or funds.
+
 ## Try the controls
 
 - **Human guardrails.** Shield 100, then choose **Simulate blocked & pending**. Inspect the blocked address and limit checks. Toggle Emergency pause and try approving. Unpause and reject to keep the original batch. The default per-payment cap is 50, the UTC daily cap is 100 and payments above 30 need human review. The allowlist uses full Pay Addresses. Select **New payout batch** to spend remaining change.

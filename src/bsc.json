@@ -1,0 +1,430 @@
+{
+  "source": "https://pay.v2.prod.heliax.app/configuration/all",
+  "retrieved": "2026-12-29",
+  "chain": {
+    "chain": "bsc",
+    "chainId": 56,
+    "caip2ChainId": "eip155:56",
+    "enabled": true,
+    "testnet": false,
+    "protocolAdapterAddress": "0x96F77C57a9fD3C3bD9fa249dEd3D81335BFD053b",
+    "trivialLogicVerifyingKey": "f89e46714963f36128f3954890e30e6c85212c3a33c57714664d85741e7cc78e",
+    "transferLogicVerifyingKey": "bcab4a348e091a47923a602d09d79077ff8a31f227355c9acdf628b6900db9f3",
+    "forwarderAddress": "0x4902fdf89caa9f5957892367fe6ef2fa65daa607",
+    "percentageFee": 0,
+    "feeDiscoveryPk": "02fd2a878febe36d6f57169e690bcaf8a928c677e41c6e6217a605d6a4b89a960d",
+    "feeEncryptionPk": "023b99eaf171f57ff084294bdaf344b38b432a33b3e1398d750b3ce37ff3f269dd",
+    "feeAuthorityPk": "03686d8de6a67b1a968341f0905262a14390ed15fe3cd162ceb81b3d4fdf47fd5c",
+    "feeNullifierKeyCommitment": "74df491f5ab2a755887cb75e4c6d6562d237bd13a9ae72f9539e6cd290de994b",
+    "genericCallForwarderAddress": "0xd6809e7fee86a353986ddda268d081559b722bcc",
+    "genericCallLogicVerifyingKey": "3f3c5332e8a24ab34a30884f6761e1cb4eca8293f991e5a3a141b8e5a3ccf09f",
+    "tokens": [
+      {
+        "symbol": "USDC",
+        "name": "USD Coin",
+        "decimals": 18,
+        "address": "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "ETH",
+        "name": "Ethereum Token",
+        "decimals": 18,
+        "address": "0x2170ed0880ac9a755fd29b2688956bd959f933f8",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "USDT",
+        "name": "Tether USD",
+        "decimals": 18,
+        "address": "0x55d398326f99059ff775485246999027b3197955",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "XAN",
+        "name": "Anoma",
+        "decimals": 18,
+        "address": "0x7427bd9542e64d1ac207a540cfce194b7390a07f",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "XAUM",
+        "name": "Matrixdock Gold",
+        "decimals": 18,
+        "address": "0x23ae4fd8e7844cdbc97775496ebd0e8248656028",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "WBNB",
+        "name": "Wrapped BNB",
+        "decimals": 18,
+        "address": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "LINK",
+        "name": "Chainlink",
+        "decimals": 18,
+        "address": "0xf8a0bf9cf54bb92f17374d9e9a321e6a111a51bd",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "UNI",
+        "name": "Uniswap",
+        "decimals": 18,
+        "address": "0xbf5140a22578168fd562dccf235e5d43a02ce9b1",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "AAVE",
+        "name": "Aave",
+        "decimals": 18,
+        "address": "0xfb6115445bff7b52feb98650c87f44907e58f802",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "USDe",
+        "name": "Ethena USDe",
+        "decimals": 18,
+        "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "WLFI",
+        "name": "World Liberty Financial",
+        "decimals": 18,
+        "address": "0x47474747477b199288bf72a1d702f7fe0fb1deea",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "USD1",
+        "name": "World Liberty Financial USD",
+        "decimals": 18,
+        "address": "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "PEPE",
+        "name": "Pepe",
+        "decimals": 18,
+        "address": "0x25d887ce7a35172c62febfd67a1856f20faebb00",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "币安人生",
+        "name": "BinanceLife",
+        "decimals": 18,
+        "address": "0x924fa68a0fc644485b8df8abfa0a41c2e7744444",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "FLOKI",
+        "name": "Floki",
+        "decimals": 9,
+        "address": "0xfb5b838b6cfeedc2873ab27866079ac55363d37e",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "CHEEMS",
+        "name": "Cheems",
+        "decimals": 18,
+        "address": "0x0df0587216a4a1bb7d5082fdc491d93d2dd4b413",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "$BANANA",
+        "name": "Banana For Scale",
+        "decimals": 18,
+        "address": "0x3d4f0513e8a29669b960f9dbca61861548a9a760",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "BABYDOGE",
+        "name": "Baby Doge Coin",
+        "decimals": 9,
+        "address": "0xc748673057861a797275cd8a068abb95a902e8de",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "MUBARAK",
+        "name": "Mubarak",
+        "decimals": 18,
+        "address": "0x5c85d6c6825ab4032337f11ee92a72df936b46f6",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "TUT",
+        "name": "Tutorial",
+        "decimals": 18,
+        "address": "0xcaae2a2f939f51d97cdfa9a86e79e3f085b799f3",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "BROCCOLI",
+        "name": "Broccoli",
+        "decimals": 18,
+        "address": "0x6d5ad1592ed9d6d1df9b93c793ab759573ed6714",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "哈基米",
+        "name": "Hajimi",
+        "decimals": 18,
+        "address": "0x82ec31d69b3c289e541b50e30681fd1acad24444",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "龙虾",
+        "name": "Lobster",
+        "decimals": 18,
+        "address": "0xeccbb861c0dda7efd964010085488b69317e4444",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "token"
+      },
+      {
+        "symbol": "QQQB",
+        "name": "Invesqo QQQ",
+        "decimals": 18,
+        "address": "0x205812cdbed920aff76c6580abd681a46d11efc7",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "bstock"
+      },
+      {
+        "symbol": "SPCXB",
+        "name": "SpaceX",
+        "decimals": 18,
+        "address": "0xbe9d156892e55e7154bcd3cb0fea677f9d3103e1",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "bstock"
+      },
+      {
+        "symbol": "SPYB",
+        "name": "S&P 500 ETF",
+        "decimals": 18,
+        "address": "0x7138b48df7d98d7e3cc221bfe7192d0a178182d8",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "bstock"
+      },
+      {
+        "symbol": "CRCLB",
+        "name": "Circle",
+        "decimals": 18,
+        "address": "0x80f3d493ebce97e343c53d29a137942416b4ffc0",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "bstock"
+      },
+      {
+        "symbol": "MUB",
+        "name": "Micron",
+        "decimals": 18,
+        "address": "0xcdf2f3e0fa43c47a6662a91c9e4a7c5f69762699",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "bstock"
+      },
+      {
+        "symbol": "TSLAB",
+        "name": "Tesla",
+        "decimals": 18,
+        "address": "0x5b1910eaad6450e50f816082aa078c41f10c292f",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "bstock"
+      },
+      {
+        "symbol": "NVDAB",
+        "name": "NVIDIA",
+        "decimals": 18,
+        "address": "0x02fca66c1d1afb4e2a7884261eb00f63598a7436",
+        "feeEnabled": true,
+        "swapProviders": [
+          "bebop",
+          "fynd"
+        ],
+        "kind": "bstock"
+      },
+      {
+        "symbol": "SNDKB",
+        "name": "Sandisk",
+        "decimals": 18,
+        "address": "0x3ee4df61bd4f867e349beae8bfe07bc31b4850fb",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "bstock"
+      },
+      {
+        "symbol": "MSTRB",
+        "name": "Strategy",
+        "decimals": 18,
+        "address": "0xe87afb3076aeb0f9b14e368de8145ae6a2826a14",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "bstock"
+      },
+      {
+        "symbol": "GMEB",
+        "name": "GameStop",
+        "decimals": 18,
+        "address": "0x46ceefda28dd7207059ed19b0acdc026955bb15c",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "bstock"
+      },
+      {
+        "symbol": "AAPLB",
+        "name": "Apple",
+        "decimals": 18,
+        "address": "0x431a3bee82e2ca41e49895cbece5bb0f76a89b7a",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "bstock"
+      },
+      {
+        "symbol": "BNCB",
+        "name": "CEA Industries",
+        "decimals": 18,
+        "address": "0x4902c5ebc598265ed2212b559b042de8a5eeec3f",
+        "feeEnabled": true,
+        "swapProviders": [
+          "fynd"
+        ],
+        "kind": "bstock"
+      }
+    ],
+    "settings": {
+      "maxResources": 50
+    }
+  }
+}

@@ -86,7 +86,8 @@ const titles = {
   live: "Live Mode",
   verify: "Verify Receipt",
 };
-const info = "Placeholder addresses for local compilation";
+import { Network } from "./Network";
+const info = "Local simulation · synthetic EVM wallets";
 function Amount({
   amount,
   set,
@@ -461,6 +462,7 @@ function App() {
             </button>
           ))}
         </div>
+        <Network />
         <div className="grid">
           <div className="stack">
             <article className="card">

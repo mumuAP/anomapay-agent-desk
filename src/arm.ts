@@ -9,19 +9,12 @@ import {
   type Worker,
 } from "./ledger";
 
-const vk = sdk.LEGACY_TRANSFER_LOGIC_REF.replace(/^0x/, "");
+import { config, token, units } from "./config";
+const vk = config.transferLogicVerifyingKey;
 const addr = (n: number): `0x${string}` =>
   `0x${n.toString(16).padStart(40, "0")}`;
 export const wallet = (a: Agent) => addr(0xa001 + agents.indexOf(a));
-const forwarderAddress = addr(0xdead);
-const token: sdk.TokenRegistry = {
-  address: addr(0xbeef),
-  decimals: 0,
-  name: "Demo USDT",
-  symbol: "USDT",
-  network: "bsc",
-  feeEnabled: false,
-};
+const { forwarderAddress } = config;
 let logic: sdk.TransferLogic;
 export async function initialize() {
   await sdk.initSdk();
@@ -120,7 +113,7 @@ export async function compile(
       userAddress: address,
       forwarderAddress,
       token: token.address,
-      quantity: BigInt(entry.amount),
+      quantity: units(entry.amount),
       keyring: sender,
     });
     parameters = builder.buildMintParameters(
@@ -164,7 +157,7 @@ export async function compile(
     ];
     if (
       notes[a].reduce((sum, r) => sum + BigInt(r.quantity), 0n) !==
-      BigInt(expected[a])
+      units(expected[a])
     )
       throw Error("Resource balance mismatch.");
   }
@@ -215,22 +208,7 @@ function spendDraft(
   const prior = history.at(-1)?.notes;
   const builder = new sdk.TransferBuilder(logic);
   const pub = sdk.extractUserPublicKeys(sender);
-  const config: sdk.SupportedChainConfig = {
-    chainId: 56,
-    network: "bsc",
-    enabled: false,
-    testnet: false,
-    protocolAdapterAddress: addr(0xca11),
-    transferLogicVerifyingKey: vk,
-    forwarderAddress,
-    genericCallForwarderAddress: addr(0xabcd),
-    genericCallLogicVerifyingKey: vk,
-    percentageFee: 0,
-    baseFee: 0,
-    resourceFee: 0,
-    tokens: [token],
-    feePublicKeys: pub,
-  };
+
   const draft = new sdk.ParametersDraftResolver(
     builder,
     pub,
@@ -243,14 +221,14 @@ function spendDraft(
         type: "AnomaAddress",
         userPublicKeys: sdk.decodePayAddress(team[p.worker].address),
         token,
-        quantity: BigInt(p.amount),
+        quantity: units(p.amount),
       });
   } else
     draft.addReceiver({
       type: "EvmAddress",
       address,
       token,
-      quantity: BigInt(entry.amount),
+      quantity: units(entry.amount),
     });
 
   return new sdk.PayloadBuilder(draft.build(prior?.[owner] ?? []));
