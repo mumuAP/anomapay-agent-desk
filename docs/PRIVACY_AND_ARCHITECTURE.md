@@ -53,6 +53,10 @@ Use a unique 12–256 character passphrase and keep it separate from the encrypt
 
 **Settlement.** The default LocalArmAdapter checks policy before signing. The app adds the returned result to its in-memory ledger only on success. LiveAnomaPayAdapter rejects missing backend URL, indexer URL or credentials. Even a complete configuration fails closed because no verified connector exists. Live Mode only checks readiness. It cannot submit requests or route a failed live payment to local settlement.
 
+## Agents and replay
+
+An inbox request is a proposal. The desk rechecks address eligibility, budget, per-recipient limits, authorization expiry and recent splits before a human authorizes the batch. It reserves the UUID locally before compiling. Reload preserves paid UUID markers. Decisions exported from the inbox reveal public addresses, amounts, status and timestamps. The separate CLI and MCP store is described in [Agent API](AGENT_API.md). External notes are held by recipients outside this browser. Local worker views include incoming transfers from peers. Boss disclosures cover only boss payouts.
+
 ## Who sees what in the interface
 
 | View | Public edges and tags | Private payments | Receipt plaintext | Parameter inspection |

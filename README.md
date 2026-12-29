@@ -10,6 +10,17 @@ This independent BNB Privacy Hackathon entry explores the **AnomaPay** track. Th
 
 ![Settlement desk with public and private views](screenshots/local-desk.png)
 
+## Round three
+
+The hosted links and demo-v2.mp4 predate this branch. Run locally for the new controls. Open **Agent inbox**, load a request, inspect each check and approve or reject. [CLI, stdio MCP and Codex configuration](docs/AGENT_API.md) use tsx 4.20.6 (MIT).
+
+| Judging criterion | What to try |
+| --- | --- |
+| AnomaPay integration | Check BSC settings, spend two notes, verify a signed note opening. |
+| Real user value | Review an expiring request and a possible split payment before releasing a batch. |
+| Ease of use | Try the default workers or add a public Pay Address. No wallet setup. |
+| Quality of result | Run unit, browser and MCP tests including negative cases. |
+
 ## BSC configuration
 
 Local simulation uses the [public BSC configuration](https://pay.v2.prod.heliax.app/configuration/all) captured on 2026-12-29, including USDT with 18 decimals. The form accepts whole demo units. The compiler scales them to bigint base units. Refresh checks the official endpoint on demand. Changed parameters require a reviewed snapshot update to keep the note domain stable. Synthetic wallets and placeholder Permit2 remain. No proofs, broadcast or funds.
@@ -41,8 +52,9 @@ Local simulation uses the [public BSC configuration](https://pay.v2.prod.heliax.
 | Identity | The SDK makes ephemeral keyrings, derives and validates Pay Addresses, decodes public fields, and demonstrates repeatable derivation. |
 | Local ARM compilation | Real Rust-WASM resources for deposit, multi-recipient payout with change and EVM unwrap. The app computes commitments and nullifiers and signs spends with temporary authority keys. Deposit uses a placeholder Permit2 signature. |
 | Receipts | Each worker's storage key encrypts and authenticates their receipt with SDK AES. Decrypted notes are only shown in that worker's view. |
-| Ledger and agents | Simulated tasks, whole-unit demo USDT, local timestamps, placeholder contracts and a pool held in memory. No economic value. |
-| Network | No backend calls, proof generation, broadcast or settlement. Live Mode explains prerequisites and offers redacted Parameters for inspection only. |
+| Ledger and agents | Simulated tasks, whole-unit demo USDT, local timestamps, synthetic wallet addresses and a pool held in memory. No economic value. |
+| Agent tools | Local request validation, human decisions, replay checks and synthetic funding. No autonomous approval. |
+| Network | Public configuration check on request. No proving backend calls, proof generation, broadcast or settlement. Live Mode explains prerequisites and offers redacted Parameters for inspection only. |
 
 ## Privacy model
 
@@ -70,6 +82,10 @@ npm run e2e
 The local browser test starts and stops Vite preview on an available loopback port. It checks desktop and mobile, real downloads, role switching, error handling and both demo modes. New test screenshots are written under `.local/checks/` to preserve published examples. The Node-only WASM loader handles file URLs in Vitest. ARM bindings may emit Node DEP0151. Vite may report client directives in the icon library.
 
 **Stack** · React 19.3.1, TypeScript 5.9.3, Vite 8.4.4, @anomaorg/anoma-app-sdk 2.0.1, @anomaorg/arm-bindings 2.0.0, Vitest and Playwright. The main branch holds the source. The gh-pages branch serves the tested static dist files and a .nojekyll marker.
+
+## Known limitations
+
+Inputs are whole demo USDT. The ARM compiler uses exact bigint token units. Browser controls use bounded whole numbers. The browser, CLI and other machines do not share a ledger. No real funds or delivery to external addresses. Scope and trust limits are detailed in the API guide.
 
 ## Prior work
 

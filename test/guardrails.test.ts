@@ -59,6 +59,11 @@ it("enforces the daily limit across workers, ignores withdrawals and rolls at UT
     },
   );
   expect(spentToday(entries, new Date(time))).toBe(70);
+  expect(assess(policy, orders, team, entries, new Date(time)).reason).toMatch(
+    /Split/,
+  );
+  // Isolate the daily cap from the independent 60-second review window.
+  policy.threshold = 100;
   expect(assess(policy, orders, team, entries, new Date(time)).state).toBe(
     "ready",
   );

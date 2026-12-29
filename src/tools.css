@@ -55,3 +55,16 @@
     padding: 14px;
   }
 }
+.badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.badges span {
+  background: #f4f7f5;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 6px;
+}

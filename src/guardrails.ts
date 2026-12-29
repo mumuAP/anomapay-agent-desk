@@ -16,6 +16,8 @@ export type Policy = {
   daily: number;
   threshold: number;
   paused: boolean;
+  until?: number;
+  caps?: Record<string, number>;
   allowed: string[];
   storageError?: boolean;
   usage?: { day: string; total: number };
@@ -82,6 +84,9 @@ export function assess(
     new Set(orders.map((o) => o.address)).size !== orders.length
   )
     return block("Duplicate worker in batch.");
+  if (policy.until !== undefined && !(policy.until > now.getTime()))
+    return block("Authorization expired.");
+  let split = false;
   let sum = 0;
   for (const o of orders) {
     try {
@@ -99,6 +104,28 @@ export function assess(
       !policy.allowed.includes(o.address)
     )
       return block(o.worker + " is not on the Pay Address allowlist.");
+    const past = entries.flatMap((e) =>
+      e.kind === "Payout"
+        ? e.payments
+            .filter((p) => p.address === o.address)
+            .map((p) => ({ amount: p.amount, time: e.time }))
+        : [],
+    );
+    const today = past.filter(
+      (p) => p.time.slice(0, 10) === now.toISOString().slice(0, 10),
+    );
+    const recent = past.filter(
+      (p) => Date.parse(p.time) > now.getTime() - 60000,
+    );
+    const combined = (a: typeof past) =>
+      a.reduce((n, p) => n + BigInt(p.amount), BigInt(o.amount));
+    if (
+      policy.caps?.[o.address] !== undefined &&
+      combined(today) > BigInt(policy.caps[o.address])
+    )
+      return block("Recipient cap exceeded.");
+    if (recent.length && combined(recent) > BigInt(policy.threshold))
+      split = true;
     sum += o.amount;
   }
   if (sum > balances(entries)[sender])
@@ -107,6 +134,12 @@ export function assess(
     return block("Per-payment cap exceeded.");
   if (spentToday(entries, now, policy.usage) + sum > policy.daily)
     return block("Daily cumulative cap exceeded.");
+  if (split)
+    return {
+      state: "review",
+      reason:
+        "Split payment detected within 60 seconds. Review the combined amount.",
+    };
   return orders.some((o) => o.amount > policy.threshold)
     ? { state: "review", reason: "One or more payments need human approval." }
     : { state: "ready", reason: "All payments are within policy." };

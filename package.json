@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "preview": "vite preview",
-    "e2e": "node test/browser.mjs"
+    "e2e": "node test/browser.mjs", "cli":"node --import tsx agent/desk.ts", "mcp":"node --import tsx agent/desk.ts mcp", "smoke":"node --import tsx test/smoke.mjs"
   },
   "dependencies": {
     "@anomaorg/anoma-app-sdk": "2.0.1",
@@ -23,6 +23,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "playwright": "1.66.0",
+    "tsx": "4.20.6",
     "typescript": "5.9.3",
     "vite": "8.4.4",
     "vitest": "4.1.12"

@@ -30,7 +30,20 @@ export class LocalArmAdapter implements SettlementAdapter {
         request.sender,
       );
       if (decision.state === "blocked") throw new PolicyError(decision.reason);
-      if (approval && JSON.stringify(orders) !== JSON.stringify(approval))
+      if (
+        approval &&
+        (orders.length !== approval.length ||
+          orders.some(({ worker, address, task, amount }, i) => {
+            const signed = approval[i];
+            return (
+              !signed ||
+              worker !== signed.worker ||
+              address !== signed.address ||
+              task !== signed.task ||
+              amount !== signed.amount
+            );
+          }))
+      )
         throw new PolicyError("Approval no longer matches the batch.");
       if (decision.state === "review" && !approval)
         throw new PolicyError("Human approval required.");

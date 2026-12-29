@@ -64,6 +64,8 @@ import { issueKey } from "./receipts";
 import "./style.css";
 import "./controls.css";
 import "./tools.css";
+import { Inbox } from "./Inbox";
+import type { Event as DecisionEvent } from "./intents";
 import { Contacts, starter, type Contact } from "./Contacts";
 const local = new LocalArmAdapter();
 function newIssuer() {
@@ -117,6 +119,7 @@ function Amount({
   );
 }
 function App() {
+  const [events, setEvents] = useState<DecisionEvent[]>([]);
   const [team, setTeam] = useState(identities);
 
   const [contacts, setContacts] = useState<Contact[]>(() => starter(team));
@@ -179,6 +182,7 @@ function App() {
     note("");
     compose(false);
     rotate(newIssuer());
+    setEvents([]);
     record([]);
     share(initialGrant);
     switchRole(boss);
@@ -493,6 +497,21 @@ function App() {
         <Network />
         <div className="grid">
           <div className="stack">
+            {role === boss && (
+              <Inbox
+                sender={boss}
+                team={team}
+                contacts={contacts}
+                entries={entries}
+                busy={running || !!pending}
+                run={run}
+                policy={policy}
+                change={updatePolicy}
+                events={events}
+                log={(e) => setEvents((old) => [...old, e])}
+              />
+            )}
+
             {(view.type === "boss" || view.type === "worker") && (
               <Contacts
                 key={role}

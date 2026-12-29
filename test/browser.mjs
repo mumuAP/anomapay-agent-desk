@@ -172,7 +172,8 @@ try {
   await click("Pay privately");
   await has("Daily cumulative cap exceeded.");
   await input("Daily cumulative cap").fill("100");
-  await click("Pay privately");
+  await click("Request approval");
+  await click("Approve");
   await has("20 demo USDT");
   await has("Export total & count · 80 / 4");
   await click("Reset");

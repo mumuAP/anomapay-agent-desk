@@ -131,7 +131,7 @@ export function Review({
           <b>{o.amount} demo USDT</b>
         </div>
       ))}
-      {decision.state === "blocked" && (
+      {decision.state !== "ready" && (
         <p className="danger">{decision.reason}</p>
       )}
       <div className="actions">
