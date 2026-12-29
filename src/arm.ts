@@ -37,7 +37,7 @@ export function identities() {
     ReturnType<typeof identity>
   >;
 }
-type Team = ReturnType<typeof identities>;
+export type Team = ReturnType<typeof identities>;
 export type Result = {
   owner: Agent;
   entry: Entry;
@@ -131,45 +131,7 @@ export async function compile(
       sender,
     );
   } else {
-    const pub = sdk.extractUserPublicKeys(sender);
-    const config: sdk.SupportedChainConfig = {
-      chainId: 56,
-      network: "bsc",
-      enabled: false,
-      testnet: false,
-      protocolAdapterAddress: addr(0xca11),
-      transferLogicVerifyingKey: vk,
-      forwarderAddress,
-      genericCallForwarderAddress: addr(0xabcd),
-      genericCallLogicVerifyingKey: vk,
-      percentageFee: 0,
-      baseFee: 0,
-      resourceFee: 0,
-      tokens: [token],
-      feePublicKeys: pub,
-    };
-    const draft = new sdk.ParametersDraftResolver(
-      builder,
-      pub,
-      sender.nullifierKeyPair.nk,
-      config,
-    );
-    if (entry.kind === "Payout") {
-      for (const p of entry.payments)
-        draft.addReceiver({
-          type: "AnomaAddress",
-          userPublicKeys: sdk.decodePayAddress(team[p.worker].address),
-          token,
-          quantity: BigInt(p.amount),
-        });
-    } else
-      draft.addReceiver({
-        type: "EvmAddress",
-        address,
-        token,
-        quantity: BigInt(entry.amount),
-      });
-    parameters = new sdk.PayloadBuilder(draft.build(prior?.[owner] ?? []))
+    parameters = spendDraft(team, history, entry)
       .withAuthorization(sender.authorityKeyPair.privateKey)
       .build();
   }
@@ -240,4 +202,77 @@ function toAction(r: Request, address: string): Action {
       })),
     };
   return { ...r, address };
+}
+
+function spendDraft(
+  team: Team,
+  history: Result[],
+  entry: Extract<Action, { kind: "Payout" | "Withdraw" }>,
+) {
+  const owner = entry.kind === "Withdraw" ? entry.worker : "Boss Agent";
+  const sender = team[owner].keys;
+  const address = wallet(owner);
+  const prior = history.at(-1)?.notes;
+  const builder = new sdk.TransferBuilder(logic);
+  const pub = sdk.extractUserPublicKeys(sender);
+  const config: sdk.SupportedChainConfig = {
+    chainId: 56,
+    network: "bsc",
+    enabled: false,
+    testnet: false,
+    protocolAdapterAddress: addr(0xca11),
+    transferLogicVerifyingKey: vk,
+    forwarderAddress,
+    genericCallForwarderAddress: addr(0xabcd),
+    genericCallLogicVerifyingKey: vk,
+    percentageFee: 0,
+    baseFee: 0,
+    resourceFee: 0,
+    tokens: [token],
+    feePublicKeys: pub,
+  };
+  const draft = new sdk.ParametersDraftResolver(
+    builder,
+    pub,
+    sender.nullifierKeyPair.nk,
+    config,
+  );
+  if (entry.kind === "Payout") {
+    for (const p of entry.payments)
+      draft.addReceiver({
+        type: "AnomaAddress",
+        userPublicKeys: sdk.decodePayAddress(team[p.worker].address),
+        token,
+        quantity: BigInt(p.amount),
+      });
+  } else
+    draft.addReceiver({
+      type: "EvmAddress",
+      address,
+      token,
+      quantity: BigInt(entry.amount),
+    });
+
+  return new sdk.PayloadBuilder(draft.build(prior?.[owner] ?? []));
+}
+
+// Build an unsigned draft only. Never return its witnesses or authorize a preview.
+export function previewPayout(team: Team, history: Result[], jobs: Job[]) {
+  const sender = team["Boss Agent"].keys;
+  const draft = spendDraft(team, history, {
+    kind: "Payout",
+    payments: jobs.map((j) => ({ ...j, encrypted: "" })),
+  }).build();
+  return {
+    commitments: sdk
+      .getCreatedResources(draft)
+      .map((c) => sdk.Resource.decode(c.resource).commitment().toHex()),
+    nullifiers: sdk
+      .getConsumedResources(draft)
+      .map((c) =>
+        sdk.Resource.decode(c.resource)
+          .nullifier(new sdk.NullifierKey(sender.nullifierKeyPair.nk))
+          .toHex(),
+      ),
+  };
 }

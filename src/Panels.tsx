@@ -61,12 +61,15 @@ export function Dialog({
     </dialog>
   );
 }
+import { BackupPanel, LiveCheck } from "./SecurityPanels";
 export function Directory({
+  replace,
   team,
   regenerate,
   locked,
 }: {
   team: Team;
+  replace: (t: Team) => void;
   regenerate: (a: Agent) => void;
   locked: boolean;
 }) {
@@ -83,9 +86,19 @@ export function Directory({
   return (
     <>
       <p>
-        Public Pay Addresses only. Reset the round to rotate identities after a
-        deposit.
+        Only public Pay Addresses appear below. Reset the round to rotate
+        identities after a deposit.
       </p>
+      <BackupPanel
+        team={team}
+        locked={locked}
+        replace={(t) => {
+          replace(t);
+          copy("");
+          set(t["Boss Agent"].address);
+          show([]);
+        }}
+      />
       {agents.map((a) => (
         <div className="identity" key={a}>
           <div className="row">
@@ -228,6 +241,7 @@ export function Live({ results }: { results: Result[] }) {
   return (
     <>
       <h3>Submission unavailable</h3>
+      <LiveCheck />
       <p>
         Live Mode requires Heliax credentials for the AnomaPay backend, indexer
         and Envio. This build has no live connector and never accepts

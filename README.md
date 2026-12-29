@@ -10,6 +10,14 @@ This independent BNB Privacy Hackathon entry explores the **AnomaPay** track. Th
 
 ![Settlement desk with public and private views](screenshots/local-desk.png)
 
+## Try the controls
+
+- **Human guardrails.** Shield 100, then choose **Simulate blocked & pending**. Inspect the blocked address and limit checks. Toggle Emergency pause and try approving. Unpause and reject to keep the original batch. The default per-payment cap is 50, the UTC daily cap is 100 and payments above 30 need human review. The allowlist uses full Pay Addresses. Select **New payout batch** to spend remaining change.
+- **Across reloads.** The UTC date, daily spend, daily cap and emergency pause are saved in localStorage for this site in this browser. Refreshing, changing demo identities and Reset keep these controls. Usage returns to zero at 00:00 UTC. Pause stays on until you switch it off. Replaying the demo also counts toward the daily cap. If needed, shield funds and adjust the daily cap in Human guardrails. No keys, addresses or receipts are saved in localStorage.
+- **Before you send.** Compare the public ERC-20 payment graph with the shielded view. Change an amount and inspect the unsigned ARM draft. A preview moves no funds.
+- **Signed receipts.** Pay the default batch. As Boss Agent export 60 across three payments. As Research export only the statement that one payment was at least 20. Open **Verify Receipt** and load the last export or paste the original JSON. Choose **Tamper 1 character** to see verification fail. These signed local claims establish neither on-chain payment nor an independent range proof.
+- **Backups and settlement.** In Agent identities, use a unique passphrase to download an encrypted backup of all four demo identities. Restore before funding, then check the allowlist. The file excludes balances, history and receipt signing keys. Live Mode offers a readiness check and always blocks submission. There is no silent fallback to the simulator.
+
 ## One-minute tour
 
 1. **0–10s** · Open Agent identities. Inspect a public Pay Address, tamper with a character and watch validation fail. Close the dialog.
@@ -36,7 +44,7 @@ All roles share one browser runtime. The role switcher teaches visibility and ca
 
 ## Run locally
 
-Use Node 24 and npm 11 as tested. The Anoma SDK requires Node 22 or newer. Use a secure context such as localhost for Web Crypto.
+Use Node 24 and npm 11 as tested. The Anoma SDK requires Node 22 or newer. Use a secure context such as localhost and a modern browser with Web Crypto Ed25519 support for receipts.
 
 ```sh
 npm ci
@@ -49,10 +57,9 @@ For production checks, stop the dev server and run the following. Playwright use
 npm test
 npm run build
 npm run e2e
-npm run e2e -- https://mumuap.github.io/anomapay-agent-desk/
 ```
 
-The local browser test starts and stops Vite preview. It checks desktop and mobile, real downloads, role switching, error handling and both demo modes. Screenshots are written under `screenshots/`. The Node-only WASM loader handles file URLs in Vitest. ARM bindings may emit Node DEP0151. Vite may report client directives in the icon library.
+The local browser test starts and stops Vite preview on an available loopback port. It checks desktop and mobile, real downloads, role switching, error handling and both demo modes. New test screenshots are written under `.local/checks/` to preserve published examples. The Node-only WASM loader handles file URLs in Vitest. ARM bindings may emit Node DEP0151. Vite may report client directives in the icon library.
 
 **Stack** · React 19.3.1, TypeScript 5.9.3, Vite 8.4.4, @anomaorg/anoma-app-sdk 2.0.1, @anomaorg/arm-bindings 2.0.0, Vitest and Playwright. The main branch holds the source. The gh-pages branch serves the tested static dist files and a .nojekyll marker.
 

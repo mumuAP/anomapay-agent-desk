@@ -1,0 +1,248 @@
+.rules,
+.review,
+.diff,
+.receipts,
+.vault {
+  margin: 18px 0;
+  min-width: 0;
+}
+.rules,
+.review,
+.sides > section {
+  border-radius: 14px;
+  padding: 16px;
+  border: 1px solid #d6e4db;
+  background: #f6faf7;
+}
+.rules header,
+.rules label,
+.simulate {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rules label,
+.vault label {
+  font-size: 12px;
+  font-weight: 700;
+}
+.rules label {
+  cursor: pointer;
+}
+.rules h3,
+.rules summary {
+  color: #206044;
+}
+.rules details {
+  border-top: 1px solid #d6e4db;
+  padding-top: 10px;
+}
+.rules details label {
+  padding: 5px 0;
+  justify-content: flex-start;
+}
+.rules code {
+  margin-left: auto;
+}
+.limits,
+.sides {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0 8px;
+}
+.limits label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 5px;
+}
+.limits input,
+.vault input {
+  display: block;
+  width: 100%;
+  font-size: 15px;
+  font-weight: 700;
+}
+.rules p,
+.review p,
+.diff p,
+.receipts p,
+.body .demoNotice,
+.body .decision {
+  font-size: 13px;
+  margin: 8px 0;
+}
+.simulate button,
+.receipts button,
+.another {
+  padding: 9px 12px;
+  font-size: 13px;
+  background: #f8faf9;
+}
+.review,
+.body .demoNotice {
+  background: #fff7e8;
+  border-color: #f1d79a;
+}
+.review h3,
+.decision.review {
+  color: #814a0e;
+}
+.review .actions {
+  margin-top: 8px;
+}
+.body .demoNotice {
+  padding: 10px;
+  border-radius: 9px;
+}
+.diff {
+  margin-top: 22px;
+  margin-bottom: 10px;
+}
+.sides {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 10px;
+}
+.sides > section {
+  background: #eff9f3;
+  border-color: #cfebd9;
+  min-width: 0;
+}
+.sides > section:first-child {
+  background: #fff4f2;
+  border-color: #f4d3d1;
+}
+.sides strong,
+.sides span {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #1d6846;
+}
+.sides strong {
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-size: 11px;
+  font-weight: 800;
+}
+.sides h4 {
+  margin: 9px 0 12px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.sides svg {
+  width: 16px;
+  height: 16px;
+}
+.sides span {
+  color: inherit;
+  font-weight: 700;
+}
+.sides code {
+  font-size: 11px;
+  margin: 4px 0 9px;
+  line-height: 1.45;
+  word-break: break-all;
+}
+.sides b,
+.sides details {
+  font-size: 13px;
+}
+.sides p {
+  color: #394941;
+}
+.rules .danger,
+.danger,
+.review .danger,
+.decision.blocked,
+.sides > section:first-child strong {
+  color: #a9342b;
+}
+.decision.ready {
+  color: #216041;
+}
+.body .decision {
+  font-weight: 750;
+  margin-bottom: 12px;
+}
+.receipts,
+.vault {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.receipts button {
+  margin: 5px 6px 0 0;
+  display: inline-flex;
+}
+.another {
+  margin-top: 18px;
+}
+.vault summary {
+  font-size: 14px;
+  color: #206044;
+}
+.vault input {
+  margin: 6px 0 10px;
+  font-weight: 500;
+}
+.vault label {
+  display: block;
+  margin-top: 15px;
+}
+.verify textarea {
+  height: 170px;
+}
+.verify code {
+  background: #f6faf7;
+  padding: 8px;
+}
+.verify .danger {
+  font-weight: 750;
+}
+@media (max-width: 650px) {
+  .limits {
+    grid-template-columns: 1fr;
+  }
+  .limits label {
+    display: grid;
+    grid-template-columns: 1fr 90px;
+    align-items: center;
+  }
+  .sides {
+    grid-template-columns: 1fr;
+  }
+  .rules,
+  .review,
+  .sides > section {
+    padding: 12px;
+  }
+  .rules details label {
+    align-items: center;
+    gap: 5px;
+  }
+  .rules code {
+    font-size: 10px;
+  }
+  .review h3 {
+    flex-wrap: wrap;
+  }
+  .review h3 small {
+    margin-left: 0;
+  }
+  .intro .actions {
+    gap: 6px;
+  }
+  .intro .actions button {
+    font-size: 12px;
+    padding: 9px 10px;
+    gap: 4px;
+  }
+  .vault input,
+  .limits input {
+    font-size: 16px;
+  }
+}

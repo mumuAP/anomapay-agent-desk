@@ -19,7 +19,7 @@ import {
   initialize,
   identities,
   identity,
-  compile,
+  type Team,
   wallet,
   type Result,
   type Request,
@@ -43,7 +43,32 @@ import {
   Compilation,
   short,
 } from "./Panels";
+import { Guardrails, Review, Diff } from "./PolicyPanel";
+import {
+  defaultsFor,
+  snapshot,
+  assess,
+  type Policy,
+  type Order,
+} from "./guardrails";
+import {
+  refreshLimits,
+  applyLimits,
+  editLimits,
+  charge,
+  storageKey,
+} from "./limits";
+import { LocalArmAdapter, PolicyError } from "./settlement";
+import { ReceiptExport, Verifier } from "./SecurityPanels";
+import { issueKey } from "./receipts";
 import "./style.css";
+import "./controls.css";
+const local = new LocalArmAdapter();
+function newIssuer() {
+  const issuer = issueKey();
+  void issuer.catch(() => {});
+  return issuer;
+}
 
 const boss = "Boss Agent";
 const steps = ["Shield deposit", "Private payout", "Withdraw"];
@@ -59,6 +84,7 @@ const titles = {
   directory: "Agent identities",
   reality: "Real vs simulated",
   live: "Live Mode",
+  verify: "Verify Receipt",
 };
 const info = "Placeholder addresses for local compilation";
 function Amount({
@@ -89,6 +115,14 @@ function Amount({
 }
 function App() {
   const [team, setTeam] = useState(identities);
+
+  const [policy, configure] = useState(() => refreshLimits(defaultsFor(team)));
+  const [pending, queue] = useState<Order[] | null>(null);
+  const [notice, note] = useState("");
+  const [more, compose] = useState(false);
+  const [issuer, rotate] = useState(newIssuer);
+  const [last, saveReceipt] = useState("");
+  const [opened, mark] = useState(-1);
   const [role, setRole] = useState<Role>(boss);
   const [dialog, open] = useState<keyof typeof titles | null>(null);
   const [grant, share] = useState<Grant>(initialGrant);
@@ -100,23 +134,33 @@ function App() {
   const [error, fail] = useState(""),
     [busy, lock] = useState(false);
   const [receipt, reveal] = useState("");
-  const [auto, play] = useState(mode === "auto");
+  const [auto, play] = useState(mode === "auto" && !policy.paused);
   const [tick, advance] = useState(0);
   const entries = history.map((r) => r.entry);
   const mine = history.filter((r) => r.owner === role);
   const view = privateView(entries, role, grant);
   const paid = entries.some((e) => e.kind === "Payout");
   const selected = jobs.filter((j) => j.active);
+  const draft = pending ?? snapshot(selected, team);
+  const decision = assess(policy, draft, team, entries);
   const done = history.some((r) => r.entry.kind === "Withdraw");
   function switchRole(r: Role) {
     setRole(r);
+    saveReceipt("");
+    mark(-1);
     reveal("");
     fail("");
     open(null);
     focus(r === boss ? (history.length ? 1 : 0) : 2);
   }
   function reset(start = false) {
-    setTeam(identities());
+    const fresh = start ? { ...team, [boss]: identity() } : identities();
+    setTeam(fresh);
+    configure(refreshLimits(start ? policy : defaultsFor(fresh)));
+    queue(null);
+    note("");
+    compose(false);
+    rotate(newIssuer());
     record([]);
     share(initialGrant);
     switchRole(boss);
@@ -127,23 +171,149 @@ function App() {
     play(start);
     advance(0);
   }
-  async function run(req: Request) {
+  function replaceTeam(next: Team) {
+    setTeam(next);
+    configure({
+      ...policy,
+
+      allowed: policy.allowed.filter((a) =>
+        workers.some((w) => next[w].address === a),
+      ),
+    });
+  }
+
+  useEffect(() => {
+    let timer: number;
+    const sync = () => {
+      configure((p) => refreshLimits(p));
+      window.clearTimeout(timer);
+      timer = window.setTimeout(sync, 86400000 - (Date.now() % 86400000) + 40);
+    };
+    const changed = (event: StorageEvent) => {
+      if (event.key === storageKey || event.key === null) sync();
+    };
+    sync();
+    window.addEventListener("storage", changed);
+    window.addEventListener("focus", sync);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("storage", changed);
+      window.removeEventListener("focus", sync);
+    };
+  }, []);
+  useEffect(() => {
+    if (policy.paused) {
+      play(false);
+      advance(0);
+    }
+  }, [policy.paused]);
+  function updatePolicy(next: Policy) {
+    fail("");
+    note("");
+    if (next.paused === policy.paused && Object.is(next.daily, policy.daily)) {
+      configure(next);
+      return;
+    }
+    try {
+      const data = editLimits(window.localStorage, {
+        paused: next.paused !== policy.paused ? next.paused : undefined,
+        daily: next.daily !== policy.daily ? next.daily : undefined,
+      });
+      const saved = applyLimits(next, data);
+      configure(
+        next.daily !== policy.daily ? { ...saved, daily: next.daily } : saved,
+      );
+    } catch {
+      configure({ ...policy, storageError: true, paused: true });
+    }
+  }
+  function preset() {
+    const w =
+      workers.find((w) => policy.allowed.includes(team[w].address)) ??
+      "Research";
+    const sample = {
+      worker: w,
+      task: "Expedited research",
+      amount: policy.threshold + 1,
+    };
+    const bad = { ...sample, amount: 1 };
+    const denied = assess(
+      policy,
+      [{ ...bad, address: team[boss].address }],
+      team,
+      entries,
+    );
+    const limit = assess(
+      policy,
+      snapshot([{ ...bad, amount: policy.cap + 1 }], team),
+      team,
+      entries,
+    );
+    note("Address test · " + denied.reason + " Limit test · " + limit.reason);
+    const request = snapshot([sample], team);
+    const check = assess(policy, request, team, entries);
+    if (check.state === "review") {
+      queue(request);
+      fail("");
+    } else fail(check.reason);
+  }
+  async function run(req: Request, approved?: Order[]) {
     fail("");
     lock(true);
     if (!auto) advance(0);
     try {
-      const res = await compile(team, history, req);
+      const current =
+        req.kind === "Payout" &&
+        Number.isSafeInteger(policy.daily) &&
+        policy.daily >= 0 &&
+        policy.daily <= 1000000
+          ? refreshLimits(policy)
+          : policy;
+      if (req.kind === "Payout") configure(current);
+      if (req.kind === "Payout" && !approved) {
+        const orders = snapshot(req.jobs, team);
+        const d = assess(current, orders, team, entries);
+        if (d.state === "review") {
+          queue(orders);
+          play(false);
+          advance(0);
+          return false;
+        }
+      }
+
+      const res = await local.settle(team, history, req, current, approved);
+      if (res.entry.kind === "Payout") {
+        const amount = res.entry.payments.reduce((sum, p) => sum + p.amount, 0);
+        try {
+          const data = charge(window.localStorage, amount);
+          configure(applyLimits(current, data));
+        } catch {
+          configure(refreshLimits(current));
+          throw new PolicyError(
+            "Could not apply the current daily budget. Check storage and limits. No funds moved.",
+          );
+        }
+      }
       record([...history, res]);
       if (req.kind === "Shield") focus(1);
-      if (req.kind === "Payout") focus(2);
+      if (req.kind === "Payout") {
+        queue(null);
+        note("");
+        compose(false);
+        share(initialGrant);
+        saveReceipt("");
+        focus(2);
+      }
       return true;
     } catch (e) {
       play(false);
+      advance(0);
       const message = e instanceof Error ? e.message : "";
       fail(
-        /^(Use whole|Enter a task|Insufficient|Invalid worker|Select at least)/.test(
-          message,
-        )
+        e instanceof PolicyError ||
+          /^(Use whole|Enter a task|Insufficient|Invalid worker|Select at least)/.test(
+            message,
+          )
           ? message
           : "Local compilation failed. No balance changed. Reset to try again.",
       );
@@ -153,22 +323,28 @@ function App() {
     }
   }
   async function decrypt(worker: Worker, encrypted: string) {
+    lock(true);
     try {
       reveal(await aesDecrypt(team[worker].keys.storageKey, encrypted));
     } catch {
       fail("Unable to open this receipt.");
+    } finally {
+      lock(false);
     }
   }
   useEffect(() => {
     if (!auto || dialog || busy) return;
     const id = setTimeout(
       async () => {
-        if (tick === 0) await run({ kind: "Shield", amount: 100 });
-        if (tick === 1) await run({ kind: "Payout", jobs: defaults });
+        if (tick === 0 && !(await run({ kind: "Shield", amount: 100 }))) return;
+        if (tick === 1 && !(await run({ kind: "Payout", jobs: selected })))
+          return;
         if (tick === 2) share({ totals: true, items: [] });
         if (tick === 3) switchRole("Research");
-        if (tick === 4 && view.type === "worker")
+        if (tick === 4 && view.type === "worker") {
+          mark(0);
           await decrypt("Research", view.items[0].encrypted);
+        }
         if (tick === 5)
           await run({ kind: "Withdraw", worker: "Research", amount: 10 });
         if (tick === 6) switchRole("Summary");
@@ -235,12 +411,15 @@ function App() {
             <p>Explore who sees what when AI agents get paid privately.</p>
           </div>
           <div className="actions">
+            <button disabled={busy} onClick={() => open("verify")}>
+              <FileCheck2 /> Verify Receipt
+            </button>
             <button disabled={busy} onClick={() => reset()}>
               <RotateCcw /> Reset
             </button>
             <button
               className="primary"
-              disabled={busy}
+              disabled={busy || !!pending || policy.paused}
               onClick={() =>
                 auto
                   ? play(false)
@@ -377,74 +556,135 @@ function App() {
                     ) : step === 1 ? (
                       <>
                         <h2>Private agent payout</h2>
-                        {!paid ? (
+                        {!paid || more ? (
                           <>
                             <p>
                               Select completed tasks for a client research
                               report. Workers receive separate notes.
                             </p>
-                            {jobs.map((job, i) => {
-                              const change = (patch: Partial<typeof job>) =>
-                                edit(
-                                  jobs.map((j, k) =>
-                                    k === i ? { ...j, ...patch } : j,
-                                  ),
-                                );
-                              return (
-                                <div className="job" key={job.worker}>
-                                  <label>
-                                    <input
-                                      type="checkbox"
-                                      checked={job.active}
-                                      disabled={running}
-                                      onChange={() =>
-                                        change({ active: !job.active })
-                                      }
-                                    />
-                                    <Avatar role={job.worker} />
-                                    {job.worker}
-                                  </label>
-                                  <input
-                                    aria-label={job.worker + " task"}
-                                    maxLength={64}
-                                    value={job.task}
-                                    disabled={!job.active || running}
-                                    onChange={(e) =>
-                                      change({ task: e.target.value })
-                                    }
-                                  />
-                                  <input
-                                    aria-label={job.worker + " amount"}
-                                    type="number"
-                                    min="1"
-                                    disabled={!job.active || running}
-                                    value={isNaN(job.amount) ? "" : job.amount}
-                                    onChange={(e) =>
-                                      change({ amount: e.target.valueAsNumber })
-                                    }
-                                  />
+                            <Guardrails
+                              team={team}
+                              policy={policy}
+                              set={updatePolicy}
+                              history={history}
+                              busy={busy}
+                            />
+                            {notice && <p className="demoNotice">{notice}</p>}
+                            {pending ? (
+                              <Review
+                                orders={pending}
+                                decision={decision}
+                                busy={running}
+                                approve={() =>
+                                  run(
+                                    { kind: "Payout", jobs: pending },
+                                    pending,
+                                  )
+                                }
+                                reject={() => {
+                                  queue(null);
+                                  fail("");
+                                  note("Rejected. No funds moved.");
+                                }}
+                              />
+                            ) : (
+                              <>
+                                <div className="line simulate">
+                                  <b>Approval queue · Empty</b>
+                                  <button disabled={running} onClick={preset}>
+                                    Simulate blocked &amp; pending
+                                  </button>
                                 </div>
-                              );
-                            })}
-                            <div className="line">
-                              Total / available{" "}
-                              <b>
-                                {selected.reduce(
-                                  (n, j) => n + (j.amount || 0),
-                                  0,
-                                )}{" "}
-                                / {view.balance} demo USDT
-                              </b>
-                            </div>
-                            <button
-                              className="primary"
-                              disabled={running}
-                              onClick={() =>
-                                run({ kind: "Payout", jobs: selected })
-                              }
-                            >
-                              Pay privately <ArrowRight />
-                            </button>
+                                {jobs.map((job, i) => {
+                                  const change = (
+                                    patch: Partial<typeof job>,
+                                  ) => {
+                                    advance(0);
+                                    fail("");
+                                    note("");
+                                    edit(
+                                      jobs.map((j, k) =>
+                                        k === i ? { ...j, ...patch } : j,
+                                      ),
+                                    );
+                                  };
+                                  return (
+                                    <div className="job" key={job.worker}>
+                                      <label>
+                                        <input
+                                          type="checkbox"
+                                          checked={job.active}
+                                          disabled={running}
+                                          onChange={() =>
+                                            change({ active: !job.active })
+                                          }
+                                        />
+                                        <Avatar role={job.worker} />
+                                        {job.worker}
+                                      </label>
+                                      <input
+                                        aria-label={job.worker + " task"}
+                                        maxLength={64}
+                                        value={job.task}
+                                        disabled={!job.active || running}
+                                        onChange={(e) =>
+                                          change({ task: e.target.value })
+                                        }
+                                      />
+                                      <input
+                                        aria-label={job.worker + " amount"}
+                                        type="number"
+                                        min="1"
+                                        disabled={!job.active || running}
+                                        value={
+                                          isNaN(job.amount) ? "" : job.amount
+                                        }
+                                        onChange={(e) =>
+                                          change({
+                                            amount: e.target.valueAsNumber,
+                                          })
+                                        }
+                                      />
+                                    </div>
+                                  );
+                                })}
+                                <div className="line">
+                                  Total / available{" "}
+                                  <b>
+                                    {selected.reduce(
+                                      (n, j) => n + (j.amount || 0),
+                                      0,
+                                    )}{" "}
+                                    / {view.balance} demo USDT
+                                  </b>
+                                </div>
+                              </>
+                            )}
+                            <Diff
+                              team={team}
+                              history={history}
+                              decision={decision}
+                              jobs={draft}
+                            />
+                            {!pending && (
+                              <>
+                                <p className={"decision " + decision.state}>
+                                  {decision.reason}
+                                </p>
+                                <button
+                                  className="primary"
+                                  disabled={running || policy.paused}
+                                  onClick={() =>
+                                    run({ kind: "Payout", jobs: selected })
+                                  }
+                                >
+                                  {decision.state === "review"
+                                    ? "Request approval"
+                                    : "Pay privately"}{" "}
+                                  <ArrowRight />
+                                </button>
+                              </>
+                            )}
                             {showResult(0)}
                           </>
                         ) : (
@@ -453,7 +693,7 @@ function App() {
                               Payments compiled. Change held by Boss Agent ·{" "}
                               {view.balance} demo USDT.
                             </p>
-                            {showResult(1)}
+                            {showResult(mine.length - 1)}
                           </>
                         )}
                       </>
@@ -465,61 +705,95 @@ function App() {
                           receipt and withdraw earnings.
                         </p>
                         <div className="actions">
-                          {view.items.map((p) => (
-                            <button
-                              aria-label={"Withdraw as " + p.worker}
-                              disabled={running}
-                              key={p.worker}
-                              onClick={() => {
-                                advance(0);
-                                switchRole(p.worker);
-                              }}
-                            >
-                              <Avatar role={p.worker} />
-                              {p.worker}
-                              <ArrowRight />
-                            </button>
-                          ))}
+                          {view.items
+                            .filter(
+                              (p, i, a) =>
+                                a.findIndex((j) => j.worker === p.worker) === i,
+                            )
+                            .map((p) => (
+                              <button
+                                aria-label={"Withdraw as " + p.worker}
+                                disabled={running}
+                                key={p.worker}
+                                onClick={() => {
+                                  advance(0);
+                                  switchRole(p.worker);
+                                }}
+                              >
+                                <Avatar role={p.worker} />
+                                {p.worker}
+                                <ArrowRight />
+                              </button>
+                            ))}
                         </div>
-                        {showResult(1)}
+                        {showResult(mine.length - 1)}
                       </>
                     )}
                     {paid && (
-                      <section className="grants">
-                        <h3>
-                          <FileCheck2 /> Share with auditor
-                        </h3>
-                        <p>Only checked items appear in the auditor view.</p>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={grant.totals}
+                      <>
+                        {view.balance > 0 && !more && (
+                          <button
+                            className="another"
                             disabled={running}
-                            onChange={() =>
-                              share({ ...grant, totals: !grant.totals })
-                            }
-                          />{" "}
-                          Total and count
-                        </label>
-                        {view.items.map((p, i) => (
-                          <label key={i}>
+                            onClick={() => {
+                              compose(true);
+                              focus(1);
+                              advance(0);
+                              fail("");
+                              edit(
+                                defaults.map((j) => ({
+                                  ...j,
+                                  active: j.worker === "Research",
+                                  amount: 10,
+                                })),
+                              );
+                            }}
+                          >
+                            New payout batch
+                          </button>
+                        )}
+                        <ReceiptExport
+                          items={view.items}
+                          boss
+                          signer={issuer}
+                          load={saveReceipt}
+                        />
+                        <section className="grants">
+                          <h3>
+                            <FileCheck2 /> Share with auditor
+                          </h3>
+                          <p>Only checked items appear in the auditor view.</p>
+                          <label>
                             <input
                               type="checkbox"
+                              checked={grant.totals}
                               disabled={running}
-                              checked={grant.items.includes(i)}
                               onChange={() =>
-                                share({
-                                  ...grant,
-                                  items: grant.items.includes(i)
-                                    ? grant.items.filter((k) => k !== i)
-                                    : [...grant.items, i],
-                                })
+                                share({ ...grant, totals: !grant.totals })
                               }
-                            />
-                            {p.worker} · {p.task} · {p.amount} demo USDT
+                            />{" "}
+                            Total and count
                           </label>
-                        ))}
-                      </section>
+                          {view.items.map((p, i) => (
+                            <label key={i}>
+                              <input
+                                type="checkbox"
+                                disabled={running}
+                                checked={grant.items.includes(i)}
+                                onChange={() =>
+                                  share({
+                                    ...grant,
+                                    items: grant.items.includes(i)
+                                      ? grant.items.filter((k) => k !== i)
+                                      : [...grant.items, i],
+                                  })
+                                }
+                              />
+                              {p.worker} · {p.task} · {p.amount} demo USDT
+                            </label>
+                          ))}
+                        </section>
+                      </>
                     )}
                   </div>
                 </>
@@ -536,21 +810,40 @@ function App() {
                       </p>
                     ) : (
                       <>
-                        <div className="line">
-                          {view.items[0].task}
-                          <b>{view.items[0].amount} demo USDT</b>
-                        </div>
-                        <button
-                          onClick={() =>
-                            receipt
-                              ? reveal("")
-                              : decrypt(role as Worker, view.items[0].encrypted)
-                          }
-                        >
-                          <LockKeyhole />
-                          {receipt ? "Hide receipt" : "Decrypt receipt"}
-                        </button>
-                        {receipt && <p className="positive">{receipt}</p>}
+                        {view.items.map((item, i) => (
+                          <section key={i}>
+                            <div className="line">
+                              {item.task}
+                              <b>{item.amount} demo USDT</b>
+                            </div>
+                            <button
+                              disabled={busy}
+                              onClick={() => {
+                                if (receipt && opened === i) {
+                                  reveal("");
+                                  return;
+                                }
+                                mark(i);
+                                reveal("");
+                                void decrypt(role as Worker, item.encrypted);
+                              }}
+                            >
+                              <LockKeyhole />
+                              {receipt && opened === i
+                                ? "Hide receipt"
+                                : "Decrypt receipt"}
+                            </button>
+                            {receipt && opened === i && (
+                              <p className="positive">{receipt}</p>
+                            )}
+                          </section>
+                        ))}
+                        <ReceiptExport
+                          items={view.items}
+                          boss={false}
+                          signer={issuer}
+                          load={saveReceipt}
+                        />
                         <h3>Unshield / Withdraw</h3>
                         <p>
                           The destination and amount become public. Any change
@@ -641,8 +934,8 @@ function App() {
                     <p>Totals withheld.</p>
                   )}
                   {view.items.length ? (
-                    view.items.map((p) => (
-                      <div className="line" key={p.worker}>
+                    view.items.map((p, i) => (
+                      <div className="line" key={i}>
                         {p.worker} · {p.task}
                         <b>{p.amount} demo USDT</b>
                       </div>
@@ -704,8 +997,11 @@ function App() {
             <Directory
               team={team}
               locked={history.length > 0}
-              regenerate={(a) => setTeam({ ...team, [a]: identity() })}
+              replace={replaceTeam}
+              regenerate={(a) => replaceTeam({ ...team, [a]: identity() })}
             />
+          ) : dialog === "verify" ? (
+            <Verifier last={last} signer={issuer} />
           ) : dialog === "reality" ? (
             <Reality />
           ) : (
