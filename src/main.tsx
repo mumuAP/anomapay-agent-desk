@@ -59,7 +59,7 @@ import {
   storageKey,
 } from "./limits";
 import { LocalArmAdapter, PolicyError } from "./settlement";
-import { ReceiptExport, Verifier } from "./SecurityPanels";
+import { NoteExports, ReceiptExport, Verifier } from "./SecurityPanels";
 import { issueKey } from "./receipts";
 import "./style.css";
 import "./controls.css";
@@ -507,6 +507,12 @@ function App() {
               />
             )}
 
+            <NoteExports
+              key={role + mine.length}
+              team={team}
+              mine={mine}
+              load={saveReceipt}
+            />
             <article className="card">
               {(view.type === "boss" ||
                 (view.type === "worker" && view.items.length > 0)) && (

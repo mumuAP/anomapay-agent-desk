@@ -1,4 +1,5 @@
 import type { Job } from "./ledger";
+import { verifyNote } from "./note";
 import { checkAmount } from "./ledger";
 
 const format = "AgentDesk/local-receipt/Ed25519/v1";
@@ -61,7 +62,8 @@ export async function minimumReceipt(key: Issuer, item: Job) {
 }
 export async function verifyReceipt(raw: string) {
   try {
-    if (raw.length > 4096) return null;
+    if (raw.length > 8192) return null;
+    if (JSON.parse(raw).version === 2) return verifyNote(raw);
     const { issuer, id, claim, signature } = JSON.parse(raw);
     if (typeof id !== "string" || !/^[a-f0-9-]{36}$/.test(id)) return null;
     let safe: Claim;

@@ -38,6 +38,7 @@ export type Result = {
   signed: boolean;
   unwrap: boolean;
   json: string;
+  outputs: sdk.EncodedResource[];
   notes: Record<Agent, sdk.AppResource[]>;
 };
 export type Request =
@@ -209,6 +210,7 @@ export async function compile(
     signed,
     unwrap,
     ms: performance.now() - start,
+    outputs: created.map((c) => c.resource),
     json: inspectable(parameters),
   };
 }

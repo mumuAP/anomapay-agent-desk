@@ -24,6 +24,8 @@ Local simulation uses the [public BSC configuration](https://pay.v2.prod.heliax.
 
 **Contacts & deposits** accepts an external nickname and valid Pay Address without the recipient's keyring. Add another deposit to combine notes. Use **Forward earnings** as a worker. Contacts are temporary. External outputs can be inspected but cannot be spent by this desk.
 
+**ARM note receipts v2** bind one output to a sender Pay Address and local batch. Use the disclosure checkbox before export. Verify Receipt accepts both the original Ed25519 statements and new ARM receipts. See [verification boundaries](docs/PRIVACY_AND_ARCHITECTURE.md).
+
 ## One-minute tour
 
 1. **0–10s** · Open Agent identities. Inspect a public Pay Address, tamper with a character and watch validation fail. Close the dialog.

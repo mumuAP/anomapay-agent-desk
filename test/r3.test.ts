@@ -16,6 +16,49 @@ import {
 } from "../src/ledger";
 import { units } from "../src/config";
 beforeAll(initialize);
+import { noteReceipt, verifyNote, signBody } from "../src/note";
+import { verifyReceipt } from "../src/receipts";
+it("opens only one note and checks the ARM commitment, token, recipient, quantity and Merkle path independently", async () => {
+  const { team, h, outside } = await fixture();
+  const text = await noteReceipt(team, h[2], 0);
+  expect((await verifyReceipt(text))?.claim.kind).toBe("note");
+  expect(text.includes(team.Research.address)).toBe(false);
+  expect(text).not.toMatch(
+    /"(privateKey|nk|storageKey|nullifierKey|keyring|task|payments)"/,
+  );
+  const other = await noteReceipt(team, h[2], 1);
+  expect((await verifyNote(other))?.claim.recipient).toBe(
+    team.Research.address,
+  );
+  expect((await verifyNote(text))?.claim.recipient).toBe(outside);
+  for (const field of [
+    "amount",
+    "recipient",
+    "token",
+    "path",
+    "root",
+    "commitment",
+    "issuer",
+    "signature",
+  ]) {
+    const r = JSON.parse(text);
+    r[field] =
+      field === "path"
+        ? ["0".repeat(64), ...r.path.slice(1)]
+        : field === "recipient"
+          ? team.Summary.address
+          : field === "amount"
+            ? "17"
+            : "bad";
+    expect(await verifyNote(JSON.stringify(r, null, 2))).toBeNull();
+    if (field === "signature") continue;
+    delete r.signature;
+    const signature = signBody(r, team["Boss Agent"].keys, "AgentDesk.Note.v2");
+    expect(
+      await verifyNote(JSON.stringify({ ...r, signature }, null, 2)),
+    ).toBeNull();
+  }
+});
 export async function fixture() {
   const team = identities(),
     h: Result[] = [];

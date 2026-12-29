@@ -35,6 +35,10 @@ The per-payment cap applies to each worker. The daily cap includes completed pay
 
 **Privacy preview.** The red comparison maps the boss to individual EVM addresses and prices using demo addresses. The green side runs the real resolver and unsigned payload builder against the current notes. It returns only commitments and nullifiers. The compiler builds a fresh authorized action after acceptance. Output tags can change. The public pool has zero net change for an internal payout.
 
+## Note-bound receipts (v2)
+
+The sender signs the exact body with the ARM authority key and the domain AgentDesk.Note.v2. Export reveals that note’s amount, opening randomness, recipient and issuer. Verification recomputes the token label from BSC USDT and the forwarder, the value reference from authority and encryption public keys, the nullifier key commitment and the ARM commitment. SHA-256 hashes UTF-8 leaf: plus the commitment hex and node: plus two child hex strings. Odd levels duplicate the last digest. Siblings are hashes only. The root commits to the locally created outputs, including change. The proof establishes consistency with an issuer-selected root. It cannot establish inclusion in a network ledger or payment finality.
+
 ## Signed disclosure and independent verification
 
 A temporary Web Crypto Ed25519 key signs a versioned local claim, random receipt ID, unit and issuer public key. This separate signing key is non-extractable. The boss can disclose total and count across settled batches. A worker or boss can disclose that a particular payment met the fixed minimum of 20, with no task, individual value, team total or recipient in that file. Multiple exports of the same event are possible. The signing key links exports within a round.

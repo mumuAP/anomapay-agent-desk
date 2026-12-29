@@ -12,7 +12,65 @@ import {
 } from "./receipts";
 import { LiveAnomaPayAdapter } from "./settlement";
 
-function save(text: string, name: string) {
+import { noteReceipt } from "./note";
+import type { Result } from "./arm";
+export function NoteExports({
+  team,
+  mine,
+  load,
+}: {
+  team: Team;
+  mine: Result[];
+  load: (s: string) => void;
+}) {
+  const [consent, agree] = useState(false),
+    [msg, report] = useState("");
+  const payouts = mine.filter((r) => r.entry.kind === "Payout");
+  if (!payouts.length) return null;
+  return (
+    <details className="tools receipts">
+      <summary>ARM note receipts · v2</summary>
+      <p>
+        Opening a single note reveals its amount, recipient, issuer and note
+        randomness. The signed Merkle root comes from this simulation. No
+        on-chain settlement is proven.
+      </p>
+      <label>
+        <input
+          type="checkbox"
+          checked={consent}
+          onChange={(e) => agree(e.target.checked)}
+        />{" "}
+        Share amount and recipient
+      </label>
+      {payouts.map(
+        (r, i) =>
+          r.entry.kind === "Payout" &&
+          r.entry.payments.map((p, j) => (
+            <div key={i + "-" + j}>
+              <button
+                disabled={!consent}
+                onClick={async () => {
+                  try {
+                    const text = await noteReceipt(team, r, j);
+                    load(text);
+                    save(text, "arm-note-v2");
+                    report("Ready in Verify Receipt.");
+                  } catch {
+                    report("Unable to open this note.");
+                  }
+                }}
+              >
+                Export note · {p.worker} · {p.amount} · batch {i + 1}
+              </button>
+            </div>
+          )),
+      )}
+      <p role="status">{msg}</p>
+    </details>
+  );
+}
+export function save(text: string, name: string) {
   const url = URL.createObjectURL(
     new Blob([text], { type: "application/json" }),
   );
@@ -248,12 +306,20 @@ export function Verifier({
             <>
               <h3 className="positive">Valid signature</h3>
               <p>
-                {result.claim.kind === "total"
-                  ? result.claim.count +
-                    " payments · " +
-                    result.claim.total +
-                    " demo USDT"
-                  : "One payment ≥ 20 demo USDT"}
+                {result.claim.kind === "note" ? (
+                  <>
+                    ARM note verified · {result.claim.amount} demo USDT ·
+                    Recipient <code>{result.claim.recipient}</code> Commitment
+                    and batch proof match. No proof of settlement.
+                  </>
+                ) : result.claim.kind === "total" ? (
+                  result.claim.count +
+                  " payments · " +
+                  result.claim.total +
+                  " demo USDT"
+                ) : (
+                  "One payment ≥ 20 demo USDT"
+                )}
               </p>
               <p>
                 {local === result.issuer
