@@ -83,6 +83,15 @@ The local browser test starts and stops Vite preview on an available loopback po
 
 **Stack** · React 19.3.1, TypeScript 5.9.3, Vite 8.4.4, @anomaorg/anoma-app-sdk 2.0.1, @anomaorg/arm-bindings 2.0.0, Vitest and Playwright. The main branch holds the source. The gh-pages branch serves the tested static dist files and a .nojekyll marker.
 
+## More local controls
+
+- Shield funds before approving an inbox request. Try `pay Research 25 for the report` or `给 Research 25 用于报告`. These English and Chinese patterns use local rules. Review the address and purpose manually.
+- **Show request QR** uses qrcode-generator 1.4.4 (MIT) locally. The fragment carries a readable request. The receiving browser opens it for review and clears the fragment. Confirm the address independently and add it to contacts if needed. A localhost link only works on the same device.
+- **Batch payments** accepts plain CSV with an optional `address,amount,purpose` header. Add recipients first. One row per contact, up to 50, no formulas, quoting or embedded commas. Review all rows before approval.
+- **Public edge** highlights matching amounts (within 5% or one unit), activity within five minutes, repeated wallets and unusual endings. These are heuristics.
+- Expand **Snapshot** to check the adapter and forwarder with public BSC RPC. A code response does not establish contract identity or prove a payment. Offline checks can fail independently.
+- [CI example](ci/github-actions-ci.yml) is inactive. See [changes](CHANGELOG.md).
+
 ## Known limitations
 
 Inputs are whole demo USDT. The ARM compiler uses exact bigint token units. Browser controls use bounded whole numbers. The browser, CLI and other machines do not share a ledger. No real funds or delivery to external addresses. Scope and trust limits are detailed in the API guide.

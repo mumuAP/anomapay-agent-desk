@@ -8,13 +8,17 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "preview": "vite preview",
-    "e2e": "node test/browser.mjs", "cli":"node --import tsx agent/desk.ts", "mcp":"node --import tsx agent/desk.ts mcp", "smoke":"node --import tsx test/smoke.mjs"
+    "e2e": "node test/browser.mjs",
+    "cli": "node --import tsx agent/desk.ts",
+    "mcp": "node --import tsx agent/desk.ts mcp",
+    "smoke": "node --import tsx test/smoke.mjs"
   },
   "dependencies": {
     "@anomaorg/anoma-app-sdk": "2.0.1",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@fontsource-variable/manrope": "5.3.2",
     "lucide-react": "1.94.0",
+    "qrcode-generator": "1.4.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

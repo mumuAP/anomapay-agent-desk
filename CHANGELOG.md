@@ -7,6 +7,7 @@
 - Open one ARM note with an authority signature and a local Merkle path. Continue to verify older signed statements.
 - Review signed or unsigned requests, draft with English or Chinese rules, set recipient limits and export decisions.
 - Run the local CLI or six read-only and proposal tools over MCP stdio. Human decisions stay outside MCP.
+- Share a payment request using an offline-generated QR code and a URL fragment.
 - Provide an inactive CI example in ci/github-actions-ci.yml. No deployment steps.
 
 ## Previous demo

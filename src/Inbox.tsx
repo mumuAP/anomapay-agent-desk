@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { RequestQR, fromLink } from "./RequestQR";
+import { useState, useEffect, useRef } from "react";
 import { type DeskProps } from "./Contacts";
 import { type Policy, assess } from "./guardrails";
 import {
@@ -31,9 +32,27 @@ export function Inbox({
   log: (event: Event) => void;
 }) {
   const [sentence, type] = useState("");
+  const panel = useRef<HTMLDetailsElement>(null);
   const [raw, write] = useState(""),
     [message, say] = useState(""),
     [contact, choose] = useState("");
+  useEffect(() => {
+    const load = () => {
+      if (!location.hash.startsWith("#request=")) return;
+      const body = fromLink(location.hash);
+      write(body);
+      say(
+        body
+          ? "Imported request. Check the full address before adding a contact."
+          : "Invalid request link.",
+      );
+      history.replaceState(null, "", location.pathname + location.search);
+      if (panel.current) panel.current.open = true;
+    };
+    load();
+    window.addEventListener("hashchange", load);
+    return () => window.removeEventListener("hashchange", load);
+  }, []);
   const chosen = contacts.find((c) => c.address === contact) ?? contacts[0];
   const rules = (r: Intent) => {
     const worker = contacts.find((c) => c.address === r.recipient)?.name;
@@ -96,7 +115,7 @@ export function Inbox({
     }
   }
   return (
-    <details className="card tools">
+    <details className="card tools" ref={panel}>
       <summary>Agent inbox · review requests</summary>
       <p>
         English or Chinese · local rules only, no AI. Review the resulting draft
@@ -233,6 +252,7 @@ export function Inbox({
           <p>
             {item.r.purpose} · {short(item.r.recipient)}
           </p>
+          <RequestQR key={raw} request={item.r} />
           <div className="badges">
             {Object.entries(item.checks).map(([k, v]) => (
               <span key={k} className={v ? "positive" : "danger"}>
