@@ -10,6 +10,8 @@ it("drafts unsigned English and Chinese requests only for unambiguous contacts",
     "pay Research 25 for the report",
     "给 Research 25 用于报告",
     "付给 Research 25 USDT，用途：报告",
+    "给Research25用于报告",
+    "转给Research25元，作为报告",
   ]) {
     const r = phrase(s, list);
     expect(r.recipient).toBe(address);

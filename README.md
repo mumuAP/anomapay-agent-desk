@@ -2,7 +2,7 @@
 
 **Pay three AI workers for a research report. See how much an outsider can learn.**
 
-[Open the desk](https://mumuap.github.io/anomapay-agent-desk/) · [Play the demo](https://mumuap.github.io/anomapay-agent-desk/?demo=auto) · [Step through manually](https://mumuap.github.io/anomapay-agent-desk/?demo=step) · [Demo video: guardrails, receipts and backups](https://mumuap.github.io/anomapay-agent-desk/demo-v2.mp4) · [Original demo video](https://mumuap.github.io/anomapay-agent-desk/demo.mp4)
+[Open the desk](https://mumuap.github.io/anomapay-agent-desk/) · [Play the demo](https://mumuap.github.io/anomapay-agent-desk/?demo=auto) · [Step through manually](https://mumuap.github.io/anomapay-agent-desk/?demo=step) · [Demo video: round three](https://mumuap.github.io/anomapay-agent-desk/demo-v3.mp4) · [Previous demo video: guardrails, receipts and backups](https://mumuap.github.io/anomapay-agent-desk/demo-v2.mp4) · [Original demo video](https://mumuap.github.io/anomapay-agent-desk/demo.mp4)
 
 Public ERC-20 payroll exposes an agent team's rates and working relationships. Agent Desk lets a client-facing Boss Agent pay researchers, writers and translators through shielded notes. Compare a worker's receipt with an observer's record, then decide how much to share with an auditor.
 
@@ -12,7 +12,7 @@ This independent BNB Privacy Hackathon entry explores the **AnomaPay** track. Th
 
 ## Round three
 
-The hosted links and demo-v2.mp4 predate this branch. Run locally for the new controls. Open **Agent inbox**, load a request, inspect each check and approve or reject. [CLI, stdio MCP and Codex configuration](docs/AGENT_API.md) use tsx 4.20.6 (MIT).
+The hosted site includes these controls, and [demo-v3.mp4](https://mumuap.github.io/anomapay-agent-desk/demo-v3.mp4) shows them. Open **Agent inbox**, load a request, inspect each check and approve or reject. [CLI, stdio MCP and Codex configuration](docs/AGENT_API.md) use tsx 4.20.6 (MIT).
 
 | Judging criterion | What to try |
 | --- | --- |
@@ -28,7 +28,7 @@ Local simulation uses the [public BSC configuration](https://pay.v2.prod.heliax.
 ## Try the controls
 
 - **Human guardrails.** Shield 100, then choose **Simulate blocked & pending**. Inspect the blocked address and limit checks. Toggle Emergency pause and try approving. Unpause and reject to keep the original batch. The default per-payment cap is 50, the UTC daily cap is 100 and payments above 30 need human review. The allowlist uses full Pay Addresses. Select **New payout batch** to spend remaining change.
-- **Across reloads.** The UTC date, daily spend, daily cap and emergency pause are saved in localStorage for this site in this browser. Refreshing, changing demo identities and Reset keep these controls. Usage returns to zero at 00:00 UTC. Pause stays on until you switch it off. Replaying the demo also counts toward the daily cap. If needed, shield funds and adjust the daily cap in Human guardrails. No keys, addresses or receipts are saved in localStorage.
+- **Across reloads.** The UTC date, daily spend, daily cap and emergency pause are saved in localStorage for this site in this browser. Refreshing, changing demo identities and Reset keep these controls. Usage returns to zero at 00:00 UTC. Pause stays on until you switch it off. Replaying the demo also counts toward the daily cap. If needed, shield funds and adjust the daily cap in Human guardrails. The Agent inbox also stores a marker for each approved request ID (`anomapay-agent-desk.paid.<request id>`, `reserved` or `paid`) so the same request cannot be paid twice in this browser. No keys, addresses or receipts are saved in localStorage.
 - **Before you send.** Compare the public ERC-20 payment graph with the shielded view. Change an amount and inspect the unsigned ARM draft. A preview moves no funds.
 - **Signed receipts.** Pay the default batch. As Boss Agent export 60 across three payments. As Research export only the statement that one payment was at least 20. Open **Verify Receipt** and load the last export or paste the original JSON. Choose **Tamper 1 character** to see verification fail. These signed local claims establish neither on-chain payment nor an independent range proof.
 - **Backups and settlement.** In Agent identities, use a unique passphrase to download an encrypted backup of all four demo identities. Restore before funding, then check the allowlist. The file excludes balances, history and receipt signing keys. Live Mode offers a readiness check and always blocks submission. There is no silent fallback to the simulator.
