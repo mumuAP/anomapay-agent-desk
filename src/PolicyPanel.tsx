@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ShieldCheck, LockKeyhole, Eye, ChevronRight } from "lucide-react";
-import { workers, type Job } from "./ledger";
+import type { Contact } from "./Contacts";
+import { type Job } from "./ledger";
 import { previewPayout, wallet, type Result, type Team } from "./arm";
 import {
   spentToday,
@@ -11,13 +12,14 @@ import {
 import { short } from "./Panels";
 
 type Props = {
+  contacts: Contact[];
   team: Team;
   history: Result[];
   policy: Policy;
   set: (p: Policy) => void;
   busy: boolean;
 };
-export function Guardrails({ team, history, policy: p, set, busy }: Props) {
+export function Guardrails({ contacts, history, policy: p, set, busy }: Props) {
   const spent = spentToday(
     history.map((r) => r.entry),
     new Date(),
@@ -68,12 +70,11 @@ export function Guardrails({ team, history, policy: p, set, busy }: Props) {
       <details>
         <summary>
           Pay Address allowlist ·{" "}
-          {workers.filter((w) => p.allowed.includes(team[w].address)).length} /
-          3
+          {contacts.filter((c) => p.allowed.includes(c.address)).length} /{" "}
+          {contacts.length}
         </summary>
-        {workers.map((w) => {
-          const a = team[w].address,
-            checked = p.allowed.includes(a);
+        {contacts.map(({ name: w, address: a }) => {
+          const checked = p.allowed.includes(a);
           return (
             <label key={w}>
               <input

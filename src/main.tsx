@@ -315,7 +315,10 @@ function App() {
 
       const res = await local.settle(team, history, req, current, approved);
       if (res.entry.kind === "Payout") {
-        const amount = res.entry.payments.reduce((sum, p) => sum + p.amount, 0);
+        const amount = res.entry.payments.reduce(
+          (sum, p) => sum + BigInt(p.amount),
+          0n,
+        );
         try {
           const data = charge(window.localStorage, amount);
           configure(applyLimits(current, data));
@@ -501,6 +504,7 @@ function App() {
           <div className="stack">
             {role === boss && (
               <Inbox
+                key={"inbox-" + team[boss].address}
                 sender={boss}
                 team={team}
                 contacts={contacts}
@@ -516,7 +520,7 @@ function App() {
 
             {(view.type === "boss" || view.type === "worker") && (
               <Contacts
-                key={role}
+                key={team[role as import("./ledger").Agent].address}
                 sender={role as import("./ledger").Agent}
                 team={team}
                 contacts={contacts}
@@ -530,6 +534,7 @@ function App() {
 
             {role === boss && (
               <Batch
+                key={"batch-" + team[boss].address}
                 sender={boss}
                 team={team}
                 contacts={contacts}
@@ -650,6 +655,7 @@ function App() {
                               report. Workers receive separate notes.
                             </p>
                             <Guardrails
+                              contacts={contacts}
                               team={team}
                               policy={policy}
                               set={updatePolicy}
@@ -1040,7 +1046,7 @@ function App() {
           <Lens entries={entries} role={role} grant={grant} />
         </div>
         <footer>
-          <p>{info} · BSC 56 (offline) · No submission.</p>
+          <p>{info} · BSC 56 (local compilation) · No submission.</p>
           <p>
             Independent hackathon entry, not affiliated with Anoma or BNB Chain.
             Demo funds have no value.

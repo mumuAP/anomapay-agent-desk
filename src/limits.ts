@@ -41,16 +41,23 @@ export function editLimits(
 }
 
 // Recheck the latest budget after async compilation, before accepting the ledger entry.
-export function charge(store: Store, amount: number, now = new Date()) {
+export function charge(
+  store: Store,
+  amount: number | bigint,
+  now = new Date(),
+) {
   const data = loadLimits(store, now);
   if (
     data.paused ||
-    !valid(amount) ||
-    !amount ||
-    data.total + amount > data.daily
+    (typeof amount === "number" && !valid(amount)) ||
+    BigInt(amount) <= 0n ||
+    BigInt(data.total) + BigInt(amount) > BigInt(data.daily)
   )
     throw Error("Payment blocked by current limits.");
-  return save(store, { ...data, total: data.total + amount });
+  return save(store, {
+    ...data,
+    total: Number(BigInt(data.total) + BigInt(amount)),
+  });
 }
 export function applyLimits(p: Policy, data: Limits): Policy {
   return {

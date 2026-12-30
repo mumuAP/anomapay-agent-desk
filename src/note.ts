@@ -129,7 +129,8 @@ export async function verifyNote(raw: string) {
       !Number.isSafeInteger(r.count) ||
       r.index < 0 ||
       r.count < 1 ||
-      r.count > 50 ||
+      // Fifty CSV recipients may also create one change output.
+      r.count > 51 ||
       r.index >= r.count ||
       !Array.isArray(r.path) ||
       r.path.length !== Math.ceil(Math.log2(r.count)) ||

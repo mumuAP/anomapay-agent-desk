@@ -87,6 +87,27 @@ export function Inbox({
     /* Show only a generic validation error. */
   }
   async function decide(yes: boolean) {
+    if (!yes) return recordDecision(false);
+    try {
+      // Request a non-blocking, origin-wide lock so two tabs cannot accept one ID.
+      const { id } = parseIntent(JSON.parse(raw));
+      if (!navigator.locks)
+        return say(
+          "This browser cannot lock requests. Approval is unavailable.",
+        );
+      await navigator.locks.request(
+        used(id),
+        { ifAvailable: true },
+        async (lock) => {
+          if (!lock) return say("Request under review in another tab.");
+          await recordDecision(true);
+        },
+      );
+    } catch {
+      say("Request unavailable or invalid.");
+    }
+  }
+  async function recordDecision(yes: boolean) {
     try {
       const { r, ok, batch, split } = rules(parseIntent(JSON.parse(raw)));
       if (!yes) {
@@ -185,6 +206,16 @@ export function Inbox({
           Authorization ends (local time)
           <input
             type="datetime-local"
+            value={
+              policy.until === undefined
+                ? ""
+                : new Date(
+                    policy.until -
+                      new Date(policy.until).getTimezoneOffset() * 60000,
+                  )
+                    .toISOString()
+                    .slice(0, 16)
+            }
             disabled={busy}
             onChange={(e) =>
               change({
@@ -213,6 +244,7 @@ export function Inbox({
               Recipient cap{" "}
               <input
                 type="number"
+                disabled={busy}
                 min={0}
                 max={1000000}
                 value={policy.caps?.[chosen.address] ?? policy.daily}
@@ -260,6 +292,10 @@ export function Inbox({
               </span>
             ))}
           </div>
+          <p>
+            {new Date(item.r.expires).toLocaleString()} · expires in local time
+            · {item.r.id}
+          </p>
           {item.split && (
             <p className="danger">
               Possible split payment. Review the combined amount.

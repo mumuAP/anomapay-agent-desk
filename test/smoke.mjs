@@ -1,11 +1,38 @@
 import "./wasm-loader.mjs";
-import { initialize, identity } from "../src/arm.ts";
+import { noteReceipt } from "../src/note.ts";
+import { initialize, identities, compile } from "../src/arm.ts";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync } from "node:fs";
 import { resolve } from "node:path";
 import { strict as assert } from "node:assert";
 await initialize();
-const address = identity().address;
+const team = identities(),
+  address = team.Research.address;
+const shield = await compile(team, [], { kind: "Shield", amount: 20 });
+const payout = await compile(team, [shield], {
+  kind: "Payout",
+  jobs: [{ worker: "Research", address, amount: 12, task: "Report" }],
+});
+const receipt = await noteReceipt(team, payout, 0);
+function checkOutput(data) {
+  assert.ok(
+    !/"(privateKey|storageKey|nk|nullifierKey|keyring|password|seed)"/i.test(
+      data,
+    ),
+  );
+  for (const { keys: k } of Object.values(team))
+    for (const bytes of [
+      k.authorityKeyPair.privateKey,
+      k.encryptionKeyPair.privateKey,
+      k.discoveryKeyPair.privateKey,
+      k.nullifierKeyPair.nk,
+      k.storageKey,
+    ]) {
+      for (const format of ["hex", "base64"])
+        assert.ok(!data.includes(Buffer.from(bytes).toString(format)));
+    }
+}
+checkOutput(receipt);
 mkdirSync(".local", { recursive: true });
 const cwd = mkdtempSync(resolve(".local/agent-smoke-"));
 const cmd = ["--import", import.meta.resolve("tsx"), resolve("agent/desk.ts")];
@@ -15,7 +42,10 @@ function cli(tool, args) {
     [...cmd, tool, JSON.stringify(args)],
     { cwd, stdio: ["pipe", "pipe", "pipe"], encoding: "utf8" },
   );
-  return JSON.parse(output);
+  checkOutput(output);
+  const parsed = JSON.parse(output);
+  assert.ok(parsed.txHash === null && parsed.settlement === "local-simulation");
+  return parsed;
 }
 assert.ok(cli("validate_address", { address }).valid);
 const { request } = cli("create_request", {
@@ -46,6 +76,15 @@ const messages = [
             : { request },
     },
   ]),
+  ["tools/call", { name: "verify_receipt", arguments: { receipt } }],
+  ["tools/call", { name: "validate_address", arguments: { address } }],
+  [
+    "tools/call",
+    {
+      name: "create_request",
+      arguments: { recipient: address, amount: "4", purpose: "Report" },
+    },
+  ],
 ];
 const input =
   messages
@@ -62,6 +101,7 @@ const raw = execFileSync(process.execPath, [...cmd, "mcp"], {
 assert.ok(
   !/"(privateKey|storageKey|nk|nullifierKey|keyring|password|seed)"/i.test(raw),
 );
+checkOutput(raw);
 const results = raw
   .trim()
   .split("\n")
@@ -79,6 +119,10 @@ assert.equal(results[4].structuredContent.state, "blocked");
 assert.ok(results[5].isError && results[6].isError);
 assert.equal(results[7].structuredContent.state, "pending");
 assert.equal(results[8].structuredContent.valid, false);
+assert.equal(results[9].structuredContent.valid, true);
+assert.equal(results[10].structuredContent.valid, true);
+assert.ok(results[11].structuredContent.request.id);
+assert.equal(cli("decisions", {}).events.length, 1);
 assert.equal(
   spawnSync(process.execPath, [...cmd, "approve", request.id], {
     cwd,

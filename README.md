@@ -51,10 +51,10 @@ Local simulation uses the [public BSC configuration](https://pay.v2.prod.heliax.
 | --- | --- |
 | Identity | The SDK makes ephemeral keyrings, derives and validates Pay Addresses, decodes public fields, and demonstrates repeatable derivation. |
 | Local ARM compilation | Real Rust-WASM resources for deposit, multi-recipient payout with change and EVM unwrap. The app computes commitments and nullifiers and signs spends with temporary authority keys. Deposit uses a placeholder Permit2 signature. |
-| Receipts | Each worker's storage key encrypts and authenticates their receipt with SDK AES. Decrypted notes are only shown in that worker's view. |
+| Receipts | ARM v2 opens one signed output with a Merkle path. Legacy v1 signs local claims. Each local worker's storage key encrypts and authenticates their completion message with SDK AES. Decrypted notes are only shown in that worker's view. |
 | Ledger and agents | Simulated tasks, whole-unit demo USDT, local timestamps, synthetic wallet addresses and a pool held in memory. No economic value. |
 | Agent tools | Local request validation, human decisions, replay checks and synthetic funding. No autonomous approval. |
-| Network | Public configuration check on request. No proving backend calls, proof generation, broadcast or settlement. Live Mode explains prerequisites and offers redacted Parameters for inspection only. |
+| Network | Public configuration and read-only BSC bytecode checks on request. No proving backend calls, proof generation, broadcast or settlement. Live Mode explains prerequisites and offers redacted Parameters for inspection only. |
 
 ## Privacy model
 

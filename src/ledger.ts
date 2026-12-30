@@ -33,12 +33,20 @@ export function checkAmount(n: number) {
   if (!Number.isSafeInteger(n) || n < 1 || n > 1_000_000)
     throw Error("Use whole units from 1 to 1,000,000.");
 }
+// Keep settlement arithmetic exact. Only the bounded UI and JSON interfaces use numbers.
 export function balances(entries: Entry[]) {
-  const funds: Record<Agent, number> = {
-    "Boss Agent": 0,
-    Research: 0,
-    Summary: 0,
-    Translation: 0,
+  const funds = exactBalances(entries);
+  return Object.fromEntries(agents.map((a) => [a, Number(funds[a])])) as Record<
+    Agent,
+    number
+  >;
+}
+export function exactBalances(entries: Entry[]) {
+  const funds: Record<Agent, bigint> = {
+    "Boss Agent": 0n,
+    Research: 0n,
+    Summary: 0n,
+    Translation: 0n,
   };
   for (const e of entries) {
     if (e.kind === "Payout") {
@@ -46,14 +54,14 @@ export function balances(entries: Entry[]) {
       for (const p of e.payments) {
         checkAmount(p.amount);
         if (!p.task.trim()) throw Error("Enter a task for each worker.");
-        funds[e.sender ?? "Boss Agent"] -= p.amount;
+        funds[e.sender ?? "Boss Agent"] -= BigInt(p.amount);
         if (agents.includes(p.worker as Agent))
-          funds[p.worker as Agent] += p.amount;
+          funds[p.worker as Agent] += BigInt(p.amount);
       }
     } else {
       checkAmount(e.amount);
-      if (e.kind === "Shield") funds["Boss Agent"] += e.amount;
-      else funds[e.worker] -= e.amount;
+      if (e.kind === "Shield") funds["Boss Agent"] += BigInt(e.amount);
+      else funds[e.worker] -= BigInt(e.amount);
     }
     if (Object.values(funds).some((n) => n < 0))
       throw Error("Insufficient shielded balance.");
@@ -61,15 +69,15 @@ export function balances(entries: Entry[]) {
   return funds;
 }
 export function publicView(entries: Entry[]) {
-  let pool = 0;
+  let pool = 0n;
   const history = entries.map(({ time, commitments, nullifiers, ...e }) => {
     const signal = { time, commitments, nullifiers };
     if (e.kind === "Payout")
       return { ...signal, kind: "Shielded activity" as const };
-    pool += e.kind === "Shield" ? e.amount : -e.amount;
+    pool += e.kind === "Shield" ? BigInt(e.amount) : -BigInt(e.amount);
     return { ...signal, kind: e.kind, address: e.address, amount: e.amount };
   });
-  return { pool, history };
+  return { pool: Number(pool), history };
 }
 export function privateView(entries: Entry[], role: Role, grant: Grant) {
   const payments = entries.flatMap((e) =>

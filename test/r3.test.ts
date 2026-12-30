@@ -59,6 +59,23 @@ it("opens only one note and checks the ARM commitment, token, recipient, quantit
     ).toBeNull();
   }
 });
+it("verifies the last recipient of a 50-row batch with separate change", async () => {
+  const team = identities();
+  const first = await compile(team, [], { kind: "Shield", amount: 60 });
+  const jobs = Array.from({ length: 50 }, (_, n) => ({
+    worker: "Studio " + n,
+    address: identity().address,
+    amount: 1,
+    task: "Report",
+  }));
+  const paid = await compile(team, [first], { kind: "Payout", jobs });
+  expect(paid.entry.commitments).toHaveLength(51);
+  const receipt = await noteReceipt(team, paid, 49);
+  expect((await verifyReceipt(receipt))?.claim).toMatchObject({
+    recipient: jobs[49].address,
+    amount: "1",
+  });
+});
 export async function fixture() {
   const team = identities(),
     h: Result[] = [];

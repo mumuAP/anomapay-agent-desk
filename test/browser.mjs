@@ -347,6 +347,143 @@ try {
     (await visible("90 demo USDT")) && (await visible("Public activity")),
   );
   console.log("Autoplay completed.");
+  await visit("");
+  const expand = async (text) =>
+    page.locator("summary").filter({ hasText: text }).first().click();
+  await expand("Snapshot ·");
+  const calls = [];
+  await page.route("https://bsc-dataseed.bnbchain.org/**", (route) => {
+    const { id, method } = route.request().postDataJSON();
+    calls.push(method);
+    return route.fulfill({
+      json: { id, jsonrpc: "2.0", result: id === 1 ? "0x38" : "0x60" },
+    });
+  });
+  await click("Check BSC contracts");
+  await has(
+    "BSC mainnet · Protocol adapter code present · Forwarder code present",
+  );
+  assert.equal(calls.join(","), "eth_chainId,eth_getCode,eth_getCode");
+  await expand("Snapshot ·");
+  await page.locator(".directory").click();
+  const outside = await input("Pay Address").inputValue();
+  await click("Close");
+  await click("Reset");
+  await click("Shield funds");
+  await has("Unsigned ARM preview");
+  await expand("Contacts & deposits");
+  assert.equal(await input("Nickname").count(), 1);
+  assert.equal(await input("Payment request").count(), 1);
+  assert.equal(await input("Batch CSV").count(), 1);
+  await input("Nickname").fill("Studio");
+  await input("Contact address").fill(outside);
+  await click("Add contact");
+  await has("Contact added to the allowlist.");
+  assert.ok(await visible("Reused public wallet"));
+  await click("Add deposit");
+  await has("Another note was added.");
+  await click("Approve direct payment");
+  await has("Payment simulated locally.");
+  await has("External payment compiled");
+  await expand("Contacts & deposits");
+  await expand("Agent inbox");
+  await click("Load sample request");
+  const request = JSON.parse(await input("Payment request").inputValue());
+  const clean = (text) =>
+    assert.ok(
+      !/"(privateKey|nullifierKey|storageKey|seed|nk|keyring|password)"/i.test(
+        text,
+      ),
+    );
+  clean(JSON.stringify(request));
+  await click("Show request QR");
+  const link = await input("Request link").inputValue();
+  assert.ok(link.startsWith(base + "#request="));
+  clean(decodeURIComponent(link));
+  assert.ok(
+    await page
+      .getByAltText("Payment request QR")
+      .evaluate(
+        (img) => img.src.startsWith("data:image/") && img.naturalWidth > 100,
+      ),
+  );
+  await click("Hide QR");
+  await input("Payment request").fill("");
+  await page.goto(link);
+  await has(
+    "Imported request. Check the full address before adding a contact.",
+  );
+  assert.ok(!page.url().includes("#"));
+  await expand("Authorization & recipient limits");
+  await input("Recipient cap").fill("20");
+  assert.ok(await btn("Approve request").isDisabled());
+  await input("Recipient cap").fill("100");
+  await input("Authorization ends (local time)").fill("2020-01-01T00:00");
+  assert.ok(await btn("Approve request").isDisabled());
+  await input("Authorization ends (local time)").fill("");
+  await expand("Authorization & recipient limits");
+  await page.screenshot({ path: ".local/checks/inbox.png" });
+  await click("Approve request");
+  await has("Approved · local simulation only.");
+  assert.ok(await btn("Approve request").isDisabled());
+  const decisions = JSON.parse(await download("Export decisions"));
+  assert.equal(decisions.events[0].state, "approved");
+  assert.equal(decisions.txHash, null);
+  await input("Payment instruction").fill("给 Research 10 用于报告");
+  await click("Draft request");
+  await has("Possible split payment. Review the combined amount.");
+  await click("Reject request");
+  await has("Request rejected.");
+  await expand("Agent inbox");
+  await expand("ARM note receipts");
+  const exportName = "Export note · Research · 25 · batch 2";
+  assert.ok(await btn(exportName).isDisabled());
+  await input("Share amount and recipient").check();
+  const opening = JSON.parse(await download(exportName));
+  assert.equal(opening.version, 2);
+  await click("Verify Receipt");
+  await click("Load last export");
+  await has("Valid signature");
+  assert.ok(await visible("ARM note verified"));
+  await input("Signed receipt JSON").fill(
+    JSON.stringify({ ...opening, amount: "9" }),
+  );
+  await has("Receipt mismatch. Invalid signature or modified JSON.");
+  await click("Close");
+  await expand("Batch payments");
+  await input("Batch CSV").fill(outside + ",1,=invalid");
+  await has("Line 1 · Unsafe formula or control character.");
+  assert.ok(await btn("Approve CSV batch").isDisabled());
+  await input("Batch CSV").fill(
+    outside + ",2,Design\n" + request.recipient + ",3,Report",
+  );
+  await click("Approve CSV batch");
+  await has("Batch compiled locally.");
+  await click("Research");
+  await expand("Forward earnings");
+  await input("Direct recipient").selectOption({ label: "Studio" });
+  await click("Approve direct payment");
+  await has("Payment simulated locally.");
+  await click("Boss Agent");
+  await expand("Contacts & deposits");
+  await click("Remove Studio");
+  await has("Contact removed.");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expand("Agent inbox");
+  await click("Load sample request");
+  await click("Show request QR");
+  await input("Request link").waitFor();
+  await fits();
+  await page.reload({ waitUntil: "networkidle" });
+  await expand("Agent inbox");
+  await input("Payment request").fill(JSON.stringify(request));
+  await has("unspent ×");
+  assert.ok(await btn("Approve request").isDisabled());
+  clean(await page.evaluate(() => JSON.stringify(localStorage)));
+  console.log(
+    "R3 contacts, repeated deposits, worker forwarding, requests, QR, CSV, receipt v2, mocked RPC and exports passed.",
+  );
+
   assert.ok(wasm.length && wasm.every((code) => code === 200));
   console.log("Console / exception / network issues:", issues);
   assert.equal(issues.length, 0);

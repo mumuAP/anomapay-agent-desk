@@ -1,7 +1,7 @@
 import * as sdk from "@anomaorg/anoma-app-sdk";
 import {
   agents,
-  balances,
+  exactBalances,
   type Agent,
   type Entry,
   type Action,
@@ -88,7 +88,7 @@ export async function compile(
     nullifiers: [],
     ...toAction(request, address),
   };
-  const expected = balances([...history.map((r) => r.entry), entry]);
+  const expected = exactBalances([...history.map((r) => r.entry), entry]);
   if (entry.kind === "Payout") {
     for (const p of entry.payments) {
       const to = agents.includes(p.worker as Agent)

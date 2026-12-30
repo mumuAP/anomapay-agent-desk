@@ -3,7 +3,7 @@ import {
   agents,
   type Agent,
   checkAmount,
-  balances,
+  exactBalances,
   workers,
   type Job,
   type Entry,
@@ -47,12 +47,14 @@ export function spentToday(
   const day = now.toISOString().slice(0, 10);
   // Stored totals already include this round's settled payments.
   if (usage) return usage.day === day ? usage.total : 0;
-  return entries.reduce(
-    (total, e) =>
-      e.kind === "Payout" && e.time.slice(0, 10) === day
-        ? total + e.payments.reduce((n, p) => n + p.amount, 0)
-        : total,
-    0,
+  return Number(
+    entries.reduce(
+      (total, e) =>
+        e.kind === "Payout" && e.time.slice(0, 10) === day
+          ? total + e.payments.reduce((n, p) => n + BigInt(p.amount), 0n)
+          : total,
+      0n,
+    ),
   );
 }
 export type Decision = {
@@ -87,7 +89,7 @@ export function assess(
   if (policy.until !== undefined && !(policy.until > now.getTime()))
     return block("Authorization expired.");
   let split = false;
-  let sum = 0;
+  let sum = 0n;
   for (const o of orders) {
     try {
       checkAmount(o.amount);
@@ -126,13 +128,16 @@ export function assess(
       return block("Recipient cap exceeded.");
     if (recent.length && combined(recent) > BigInt(policy.threshold))
       split = true;
-    sum += o.amount;
+    sum += BigInt(o.amount);
   }
-  if (sum > balances(entries)[sender])
+  if (sum > exactBalances(entries)[sender])
     return block("Insufficient shielded balance.");
   if (orders.some((o) => o.amount > policy.cap))
     return block("Per-payment cap exceeded.");
-  if (spentToday(entries, now, policy.usage) + sum > policy.daily)
+  if (
+    BigInt(spentToday(entries, now, policy.usage)) + sum >
+    BigInt(policy.daily)
+  )
     return block("Daily cumulative cap exceeded.");
   if (split)
     return {
