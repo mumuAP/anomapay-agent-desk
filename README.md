@@ -8,6 +8,16 @@ Public ERC-20 payroll exposes an agent team's rates and working relationships. A
 
 This independent BNB Privacy Hackathon entry explores the **AnomaPay** track. The agents are scripted roles in a browser demonstration. No LLM service, wallet, live funds or chain connection is needed.
 
+## Judge quick path
+
+About five minutes, plus dependency installation for the local tests. No wallet or funds are needed. The live site is a local simulation; see [what is real vs simulated](#what-is-real-vs-simulated).
+
+1. **Watch the [round-three demo video](https://mumuap.github.io/anomapay-agent-desk/demo-v3.mp4)** (2:24), or skim it before trying the site.
+2. **Open the [live desk](https://mumuap.github.io/anomapay-agent-desk/).** Shield 100 demo USDT, click **Pay privately**, and view the round as Research and External Observer, following the [one-minute tour](#one-minute-tour).
+3. **Check a receipt.** After paying, export a receipt as described under [signed receipts](#try-the-controls) and open **Verify Receipt**. Use **Tamper 1 character** to check that verification fails.
+4. **Review an agent request.** The demo daily cap is 100. In a fresh browser profile, shield 100 demo USDT, expand **Agent inbox · review requests** and click **Load sample request**. Inspect the policy checks, then choose **Approve request** or **Reject request**.
+5. **Run the tests:** from the repository root (Node.js 24, npm 11), run `npm ci` once, then `npm test` to run the 32 unit tests. See the [CLI and MCP guide](docs/AGENT_API.md) for the agent tools.
+
 ![Settlement desk with public and private views](screenshots/local-desk.png)
 
 ## Round three
@@ -55,6 +65,20 @@ Local simulation uses the [public BSC configuration](https://pay.v2.prod.heliax.
 | Ledger and agents | Simulated tasks, whole-unit demo USDT, local timestamps, synthetic wallet addresses and a pool held in memory. No economic value. |
 | Agent tools | Local request validation, human decisions, replay checks and synthetic funding. No autonomous approval. |
 | Network | Public configuration and read-only BSC bytecode checks on request. No proving backend calls, proof generation, broadcast or settlement. Live Mode explains prerequisites and offers redacted Parameters for inspection only. |
+
+## How Agent Desk compares
+
+Descriptions of other AnomaPay-track projects come from their public READMEs, reviewed on 31 December 2026; links point to the reviewed revisions.
+
+| Project | Documented focus | Identity and settlement as documented |
+| --- | --- | --- |
+| AnomaPay Agent Desk (this project) | Multi-worker payouts with six role views, a human-approved agent inbox, CSV batches, signed note receipts, a local CLI and MCP. | Anoma SDK identities and local ARM compilation in the browser. Simulated ledger and settlement. |
+| [PrivatePay Agent](https://github.com/1492820482/privatepay-agent/blob/8c6d588283b75b93635e6cd6adb9198dc0702e85/README.md) | Bilingual English and Chinese chat for creating payment links and QR codes, comparing privacy, and sharing field-by-field receipts. Aimed at creators and freelancers. | Simulates the AnomaPay Pay Address flow in a single-file browser app. Simulated settlement. |
+| [ShieldLeash](https://github.com/robetz1487/shieldleash/blob/d722333b7d310498afca6ec86eeff8b68405a7e7/README.md) | Owner-set policies with expiry, revocation and pause, an approval queue, an audit log and English or Indonesian decision explanations. | Anoma SDK address tools in the browser, with a labeled fallback. Shielded sending is documented as pending. |
+| [PayAgent](https://github.com/agungvg/payagent-anomapay/blob/036d1fa5e68efae549c32144194fe57f88d3e8dc/README.md) | Recurring private payouts, spending guardrails, a human approval queue and selective-disclosure receipts, through web, CLI and MCP. | Anoma SDK identities. Simulated, labeled settlement; fails closed without backend credentials. |
+| [Senyap Agent](https://github.com/buahrasa01-hub/senyap-agent/blob/521d4e392f5313694e3557d351bb884ba2ed8d98/README.md) | Indonesian and English payment drafting, a pre-send privacy Leak Guard, CSV payroll, recurring schedules and payment links. | Offline app with its own address validator; separate local runs with the real SDK. In-app settlement is simulated, and the README reports a batch-commitment anchor on BSC testnet. |
+
+These projects serve overlapping but different users. PrivatePay Agent offers a chat entry for individual payments, ShieldLeash concentrates on delegated spending policy, PayAgent supports recurring payouts and agent tooling, and Senyap Agent scores privacy risks before sending. Agent Desk combines a team payout, different views for each participant, and human review of agent requests in one browser demo; it does not provide recurring payment schedules. See the [comparison notes and sources](docs/COMPARISON.md).
 
 ## Privacy model
 
