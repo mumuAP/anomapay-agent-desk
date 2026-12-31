@@ -2,7 +2,7 @@
 
 **Pay three AI workers for a research report. See how much an outsider can learn.**
 
-[Open the desk](https://mumuap.github.io/anomapay-agent-desk/) · [Play the demo](https://mumuap.github.io/anomapay-agent-desk/?demo=auto) · [Step through manually](https://mumuap.github.io/anomapay-agent-desk/?demo=step) · [Demo video: round three](https://mumuap.github.io/anomapay-agent-desk/demo-v3.mp4) · [Previous demo video: guardrails, receipts and backups](https://mumuap.github.io/anomapay-agent-desk/demo-v2.mp4) · [Original demo video](https://mumuap.github.io/anomapay-agent-desk/demo.mp4)
+[Open the desk](https://mumuap.github.io/anomapay-agent-desk/) · [Judge tour](https://mumuap.github.io/anomapay-agent-desk/?judge=1) · [Play the demo](https://mumuap.github.io/anomapay-agent-desk/?demo=auto) · [Step through manually](https://mumuap.github.io/anomapay-agent-desk/?demo=step) · [Demo video: round three](https://mumuap.github.io/anomapay-agent-desk/demo-v3.mp4) · [Previous demo video: guardrails, receipts and backups](https://mumuap.github.io/anomapay-agent-desk/demo-v2.mp4) · [Original demo video](https://mumuap.github.io/anomapay-agent-desk/demo.mp4)
 
 Public ERC-20 payroll exposes an agent team's rates and working relationships. Agent Desk lets a client-facing Boss Agent pay researchers, writers and translators through shielded notes. Compare a worker's receipt with an observer's record, then decide how much to share with an auditor.
 
@@ -19,6 +19,11 @@ About five minutes, plus dependency installation for the local tests. No wallet 
 5. **Run the tests:** from the repository root (Node.js 24, npm 11), run `npm ci` once, then `npm test` to run the 32 unit tests. See the [CLI and MCP guide](docs/AGENT_API.md) for the agent tools.
 
 ![Settlement desk with public and private views](screenshots/local-desk.png)
+
+## Round four
+
+- **Judge tour on the live page.** [Open the judge tour](https://mumuap.github.io/anomapay-agent-desk/?judge=1). A checklist of five steps, each tagged with the track criterion it shows: play the round, compare the role views, check and tamper a receipt, review an agent request, and read the live pool. Ticks are saved only in this browser (`anomapay-agent-desk.judge-tour`). Without `?judge=1` the panel starts collapsed.
+- **Live BSC mainnet pool state.** Expand **Live BSC mainnet · AnomaPay shielded pool** and press **Read live pool state**. The page reads, at one block, the AnomaPay ProtocolAdapter's `commitmentCount`, `commitmentTreeDepth`, `commitmentTreeCapacity`, `latestCommitmentTreeRoot` and `paused`, plus the USDT balance of the ERC-20 forwarder. It uses public RPC endpoints (`bsc-dataseed.bnbchain.org`, falling back to `bsc-rpc.publicnode.com`), checks that the chain ID is 56, and rejects malformed return data. Nothing is signed or sent. No request is made until you press the button. These are public records of the live protocol; Agent Desk did not create them, and its own payouts remain a local simulation. AnomaPay publishes no public BSC testnet, and live settlement needs Heliax backend access, so the desk stays fail-closed in Live Mode.
 
 ## Round three
 
@@ -38,7 +43,7 @@ Local simulation uses the [public BSC configuration](https://pay.v2.prod.heliax.
 ## Try the controls
 
 - **Human guardrails.** Shield 100, then choose **Simulate blocked & pending**. Inspect the blocked address and limit checks. Toggle Emergency pause and try approving. Unpause and reject to keep the original batch. The default per-payment cap is 50, the UTC daily cap is 100 and payments above 30 need human review. The allowlist uses full Pay Addresses. Select **New payout batch** to spend remaining change.
-- **Across reloads.** The UTC date, daily spend, daily cap and emergency pause are saved in localStorage for this site in this browser. Refreshing, changing demo identities and Reset keep these controls. Usage returns to zero at 00:00 UTC. Pause stays on until you switch it off. Replaying the demo also counts toward the daily cap. If needed, shield funds and adjust the daily cap in Human guardrails. The Agent inbox also stores a marker for each approved request ID (`anomapay-agent-desk.paid.<request id>`, `reserved` or `paid`) so the same request cannot be paid twice in this browser. No keys, addresses or receipts are saved in localStorage.
+- **Across reloads.** The UTC date, daily spend, daily cap and emergency pause are saved in localStorage for this site in this browser. Refreshing, changing demo identities and Reset keep these controls. Usage returns to zero at 00:00 UTC. Pause stays on until you switch it off. Replaying the demo also counts toward the daily cap. If needed, shield funds and adjust the daily cap in Human guardrails. The Agent inbox also stores a marker for each approved request ID (`anomapay-agent-desk.paid.<request id>`, `reserved` or `paid`) so the same request cannot be paid twice in this browser. The judge tour saves only its ticked steps. No keys, addresses or receipts are saved in localStorage.
 - **Before you send.** Compare the public ERC-20 payment graph with the shielded view. Change an amount and inspect the unsigned ARM draft. A preview moves no funds.
 - **Signed receipts.** Pay the default batch. As Boss Agent export 60 across three payments. As Research export only the statement that one payment was at least 20. Open **Verify Receipt** and load the last export or paste the original JSON. Choose **Tamper 1 character** to see verification fail. These signed local claims establish neither on-chain payment nor an independent range proof.
 - **Backups and settlement.** In Agent identities, use a unique passphrase to download an encrypted backup of all four demo identities. Restore before funding, then check the allowlist. The file excludes balances, history and receipt signing keys. Live Mode offers a readiness check and always blocks submission. There is no silent fallback to the simulator.
@@ -64,7 +69,7 @@ Local simulation uses the [public BSC configuration](https://pay.v2.prod.heliax.
 | Receipts | ARM v2 opens one signed output with a Merkle path. Legacy v1 signs local claims. Each local worker's storage key encrypts and authenticates their completion message with SDK AES. Decrypted notes are only shown in that worker's view. |
 | Ledger and agents | Simulated tasks, whole-unit demo USDT, local timestamps, synthetic wallet addresses and a pool held in memory. No economic value. |
 | Agent tools | Local request validation, human decisions, replay checks and synthetic funding. No autonomous approval. |
-| Network | Public configuration and read-only BSC bytecode checks on request. No proving backend calls, proof generation, broadcast or settlement. Live Mode explains prerequisites and offers redacted Parameters for inspection only. |
+| Network | Public configuration, read-only BSC bytecode checks and read-only live pool state (commitment count, tree root, depth, forwarder USDT balance) on request. No proving backend calls, proof generation, broadcast or settlement. Live Mode explains prerequisites and offers redacted Parameters for inspection only. |
 
 ## How Agent Desk compares
 

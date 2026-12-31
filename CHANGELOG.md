@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased · Agent intents
+## Unreleased · Round four
+
+- Add a judge tour checklist on the live page, opened by `?judge=1`.
+- Add a read-only live BSC mainnet panel for the AnomaPay shielded pool state, with a fallback public RPC and strict response checks.
+
+## Agent intents
 
 - Compile using the public BSC snapshot and scale whole demo USDT into 18-decimal base units. Check configuration and contract bytecode on demand.
 - Add contacts, repeat deposits, multi-note selection, worker forwarding, edge reminders and validated CSV batches.

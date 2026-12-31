@@ -93,6 +93,8 @@ const titles = {
   verify: "Verify Receipt",
 };
 import { Network } from "./Network";
+import { JudgeTour } from "./JudgeTour";
+import { PoolEvidence } from "./PoolEvidence";
 const info = "Local simulation · synthetic EVM wallets";
 function Amount({
   amount,
@@ -500,6 +502,8 @@ function App() {
           ))}
         </div>
         <Network />
+        <JudgeTour />
+        <PoolEvidence />
         <div className="grid">
           <div className="stack">
             {role === boss && (
