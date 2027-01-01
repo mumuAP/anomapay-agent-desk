@@ -28,6 +28,11 @@ export const judgeSteps: { title: string; text: string; criterion: string }[] = 
     text: "Expand Live BSC mainnet and press Read live pool state to see the public AnomaPay commitment tree on BSC.",
     criterion: "AnomaPay integration or use",
   },
+  {
+    title: "Attack the payment policy",
+    text: "Expand Adversarial lab and press Run adversarial lab. Replays, cap evasion, tampered requests and hidden instructions should all be stopped or flagged.",
+    criterion: "Quality of the result",
+  },
 ];
 
 function loadDone(): boolean[] {

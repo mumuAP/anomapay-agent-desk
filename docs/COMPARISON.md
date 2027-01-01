@@ -19,3 +19,15 @@ Source review of the public READMEs and HackQuest pages of four other AnomaPay-t
 - **AnomaPay Agent Desk:** uses Anoma SDK 2.0.1 and ARM Rust-WASM in the browser to derive identities and compile deposits, multi-recipient payouts with change, and unwraps. Workers, the boss, an auditor and an outside observer can inspect different views of the same simulated round. See [architecture and privacy](PRIVACY_AND_ARCHITECTURE.md) and [agent tools](AGENT_API.md).
 
 None of the four reviewed READMEs describes completed live AnomaPay settlement. Agent Desk also generates no proofs and broadcasts nothing; its receipts establish the integrity of local statements. See [what is real vs simulated](../README.md#what-is-real-vs-simulated).
+
+## Newer agent-payment entries (reviewed 1 January 2027)
+
+Two agent-payment entries joined the AnomaPay track on 31 December 2026 and 1 January 2027. Their public HackQuest descriptions and repositories were read, not independently tested.
+
+| Project | Documented focus | Settlement as documented |
+| --- | --- | --- |
+| [VeilCap](https://github.com/isnoop4/veilcap-anomapay) · [HackQuest](https://www.hackquest.io/projects/VeilCap) | A deterministic policy engine outside the LLM: per-call cap, daily cap with splits counted, vendor allowlist, token list and expiry. Five attack scenarios and a seeded 50-scenario harness reporting 0 violations. 7 tests. | No funds move; settlement needs Heliax backend credentials and mainnet funds. |
+| [Agent Spend Desk](https://github.com/watzthasoon/anomapay-agent-desk) · [HackQuest](https://www.hackquest.io/projects/Agent-Spend-Desk) | Agent proposes, policy decides (per-transaction and daily caps, allow/deny lists, velocity, replay guards), human approves above a threshold. Salted-commitment receipts, a red-team lab and an audit log. 22 tests. | Settlement labeled pending backend credentials; no fake transaction hashes. |
+| [PardaPay](https://github.com/saaalaaa47-create/pardapay) · [HackQuest](https://www.hackquest.io/projects/PardaPay-%E2%80%94-Rate-private-payment-pakka) | Private payment counter for vendors and freelancers: WhatsApp request links, in-browser Pay Address with checksum checks, selective-disclosure records. 20 tests. | Shielded settlement happens in AnomaPay; the app never holds funds. |
+
+Agent Desk already had caps, allowlists, split-payment review, replay protection and signed receipts. Round five adds a visible adversarial lab so a judge can see those rules attacked in one click, as these entries do. Unlike a policy-only desk, Agent Desk also compiles real ARM resources for deposits, multi-recipient payouts with change and unwraps, and shows six role views of the same round.

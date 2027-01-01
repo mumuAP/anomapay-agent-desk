@@ -95,6 +95,7 @@ const titles = {
 import { Network } from "./Network";
 import { JudgeTour } from "./JudgeTour";
 import { PoolEvidence } from "./PoolEvidence";
+import { AdversarialLab } from "./AdversarialLab";
 const info = "Local simulation · synthetic EVM wallets";
 function Amount({
   amount,
@@ -504,6 +505,7 @@ function App() {
         <Network />
         <JudgeTour />
         <PoolEvidence />
+        <AdversarialLab />
         <div className="grid">
           <div className="stack">
             {role === boss && (

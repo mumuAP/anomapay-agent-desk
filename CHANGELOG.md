@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased · Round four
+## Unreleased · Round five
+
+- Add an adversarial lab on the live page: 31 fixed scenarios and a seeded 200-request sweep run through the Agent inbox checks.
+- Add a sixth judge tour step for the adversarial lab.
+- Update the README unit test count from 32 to 40.
+
+## Round four
 
 - Add a judge tour checklist on the live page, opened by `?judge=1`.
 - Add a read-only live BSC mainnet panel for the AnomaPay shielded pool state, with a fallback public RPC and strict response checks.

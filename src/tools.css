@@ -81,3 +81,57 @@
   font-weight: 700;
   border-radius: 6px;
 }
+.labTable {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+.labTable table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.labTable th,
+.labTable td {
+  text-align: left;
+  vertical-align: top;
+  padding: 7px 8px;
+  border-bottom: 1px solid #e3e8e5;
+}
+.labTable td:nth-child(2),
+.labTable td:nth-child(3),
+.labTable th:nth-child(2),
+.labTable th:nth-child(3) {
+  white-space: nowrap;
+}
+.labTable small {
+  color: #55605a;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .labTable table,
+  .labTable tbody,
+  .labTable tr,
+  .labTable td {
+    display: block;
+    width: 100%;
+  }
+  .labTable thead {
+    display: none;
+  }
+  .labTable tr {
+    border-bottom: 1px solid #e3e8e5;
+    padding: 6px 0;
+  }
+  .labTable td {
+    border-bottom: 0;
+    padding: 2px 0;
+  }
+  .labTable td:nth-child(2)::before {
+    content: "Expected: ";
+    color: #55605a;
+  }
+  .labTable td:nth-child(3)::before {
+    content: "Result: ";
+    color: #55605a;
+  }
+}
