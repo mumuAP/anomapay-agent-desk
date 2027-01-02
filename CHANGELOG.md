@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · Round six
+
+- Check cumulative disclosure before a later receipt export to the same auditor, employee or outsider. Warn when combined files can reveal a remaining amount or link one ARM signer. The warning is local and cannot revoke exported files.
+- After a batch is approved, list each payment for manual completion in the official AnomaPay app, with Pay Address, fingerprint, amount, asset and a prefilled official pay link. Settlement in this desk remains simulated.
+- Accept fractional demo amounts in the browser, CLI and MCP, and show how quickly the daily and recipient limits are being used.
+
 ## Unreleased · Round five
 
 - Add an adversarial lab on the live page: 31 fixed scenarios and a seeded 200-request sweep run through the Agent inbox checks.

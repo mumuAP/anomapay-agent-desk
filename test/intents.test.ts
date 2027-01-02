@@ -17,7 +17,7 @@ it("verifies signed requests and rejects tampering, invalid amounts and replay",
   for (const patch of [
     { purpose: "New" },
     { id: crypto.randomUUID() },
-    { amount: "3.5" },
+    { amount: "3.5.1" },
     { token: "invalid" },
     { signature: "00" },
     { extra: "test" },

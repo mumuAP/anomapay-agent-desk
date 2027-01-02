@@ -32,9 +32,9 @@ export function Contacts({
   const [name, setName] = useState(""),
     [address, setAddress] = useState(""),
     [target, choose] = useState(""),
-    [amount, setAmount] = useState(5),
+    [amount, setAmount] = useState("5"),
     [message, say] = useState("");
-  const [topup, fund] = useState(10);
+  const [topup, fund] = useState("10");
   const boss = sender === "Boss Agent";
   const options = contacts.filter((c) => c.address !== team[sender].address);
   const selected = options.find((c) => c.address === target) ?? options[0];
@@ -120,11 +120,11 @@ export function Contacts({
           {entries.length > 0 && (
             <div className="toolrow">
               <input
-                type="number"
-                min={1}
+                type="text"
+                inputMode="decimal"
                 aria-label="Additional deposit"
-                value={topup || ""}
-                onChange={(e) => fund(e.target.valueAsNumber)}
+                value={topup}
+                onChange={(e) => fund(e.target.value)}
               />
               <button
                 disabled={busy}
@@ -157,10 +157,10 @@ export function Contacts({
         </select>
         <input
           aria-label="Direct amount"
-          type="number"
-          value={amount || ""}
-          min={1}
-          onChange={(e) => setAmount(e.target.valueAsNumber)}
+          type="text"
+          inputMode="decimal"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
         />
         <button
           disabled={busy || d.state === "blocked"}

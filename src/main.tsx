@@ -31,7 +31,13 @@ import {
   type Role,
   type Worker,
   type Grant,
+  type Payment,
 } from "./ledger";
+import { cmpAmount, parseAmount, sumAmounts } from "./amount";
+import { manualPaymentList, type ManualPaymentRow } from "./paylist";
+import { ManualPay } from "./ManualPay";
+import type { Audience, Disclosure } from "./disclosure";
+import { DisclosureWarning } from "./DisclosureGate";
 import { Avatar, Flow } from "./Art";
 import {
   Dialog,
@@ -82,7 +88,7 @@ const steps = ["Shield deposit", "Private payout", "Withdraw"];
 const defaults = workers.map((worker, i) => ({
   worker,
   task: ["Market research", "Executive summary", "Report translation"][i],
-  amount: 30 - 10 * i,
+  amount: String(30 - 10 * i),
   active: true,
 }));
 const mode = new URLSearchParams(location.search).get("demo");
@@ -102,20 +108,19 @@ function Amount({
   set,
   disabled,
 }: {
-  amount: number;
-  set: (n: number) => void;
+  amount: string;
+  set: (n: string) => void;
   disabled: boolean;
 }) {
   return (
     <label className="amount">
       <input
-        type="number"
+        type="text"
+        inputMode="decimal"
         aria-label="Amount"
         disabled={disabled}
-        min="1"
-        max="1000000"
-        value={Number.isNaN(amount) ? "" : amount}
-        onChange={(e) => set(e.target.valueAsNumber)}
+        value={amount}
+        onChange={(e) => set(e.target.value)}
       />
       <span>
         <i>₮</i> demo USDT
@@ -151,9 +156,17 @@ function App() {
   const [role, setRole] = useState<Role>(boss);
   const [dialog, open] = useState<keyof typeof titles | null>(null);
   const [grant, share] = useState<Grant>(initialGrant);
-  const [deposit, fund] = useState(100),
-    [withdraw, take] = useState(10);
+  const [deposit, fund] = useState("100"),
+    [withdraw, take] = useState("10");
   const [jobs, edit] = useState(defaults);
+  const [audience, setAudience] = useState<Audience>("auditor");
+  const [disclosures, setDisclosures] = useState<Record<string, Disclosure[]>>(
+    {},
+  );
+  const [manual, setManual] = useState<{
+    rows: ManualPaymentRow[];
+    note: string;
+  } | null>(null);
   const [history, record] = useState<Result[]>([]);
   const [step, focus] = useState(0);
   const [error, fail] = useState(""),
@@ -192,9 +205,12 @@ function App() {
     share(initialGrant);
     switchRole(boss);
     focus(0);
-    fund(100);
-    take(10);
+    fund("100");
+    take("10");
     edit(defaults);
+    setDisclosures({});
+    setManual(null);
+    setAudience("auditor");
     play(start);
     advance(0);
   }
@@ -262,9 +278,9 @@ function App() {
     const sample = {
       worker: w,
       task: "Expedited research",
-      amount: policy.threshold + 1,
+      amount: sumAmounts([policy.threshold, 1]),
     };
-    const bad = { ...sample, amount: 1 };
+    const bad = { ...sample, amount: "1" };
     const denied = assess(
       policy,
       [{ ...bad, address: team[boss].address }],
@@ -273,7 +289,7 @@ function App() {
     );
     const limit = assess(
       policy,
-      snapshot([{ ...bad, amount: policy.cap + 1 }], team),
+      snapshot([{ ...bad, amount: sumAmounts([policy.cap, 1]) }], team),
       team,
       entries,
     );
@@ -291,10 +307,7 @@ function App() {
     if (!auto) advance(0);
     try {
       const current =
-        req.kind === "Payout" &&
-        Number.isSafeInteger(policy.daily) &&
-        policy.daily >= 0 &&
-        policy.daily <= 1000000
+        req.kind === "Payout"
           ? refreshLimits(policy)
           : policy;
       if (req.kind === "Payout") configure(current);
@@ -318,10 +331,7 @@ function App() {
 
       const res = await local.settle(team, history, req, current, approved);
       if (res.entry.kind === "Payout") {
-        const amount = res.entry.payments.reduce(
-          (sum, p) => sum + BigInt(p.amount),
-          0n,
-        );
+        const amount = sumAmounts(res.entry.payments.map((p) => p.amount));
         try {
           const data = charge(window.localStorage, amount);
           configure(applyLimits(current, data));
@@ -341,6 +351,17 @@ function App() {
         share(initialGrant);
         saveReceipt("");
         focus(2);
+        if (res.entry.kind === "Payout") {
+          const list = await manualPaymentList(
+            res.entry.payments.map((p: Payment) => ({
+              worker: p.worker,
+              address: p.address ?? "",
+              amount: p.amount,
+              asset: "USDT",
+            })),
+          );
+          setManual({ rows: list.payments, note: list.note });
+        }
       }
       return true;
     } catch (e) {
@@ -349,7 +370,7 @@ function App() {
       const message = e instanceof Error ? e.message : "";
       fail(
         e instanceof PolicyError ||
-          /^(Use whole|Enter a task|Insufficient|Invalid worker|Select at least)/.test(
+          /^(Use a |Use whole|Enter a task|Insufficient|Invalid worker|Select at least)/.test(
             message,
           )
           ? message
@@ -374,7 +395,7 @@ function App() {
     if (!auto || dialog || busy) return;
     const id = setTimeout(
       async () => {
-        if (tick === 0 && !(await run({ kind: "Shield", amount: 100 }))) return;
+        if (tick === 0 && !(await run({ kind: "Shield", amount: "100" }))) return;
         if (tick === 1 && !(await run({ kind: "Payout", jobs: selected })))
           return;
         if (tick === 2) share({ totals: true, items: [] });
@@ -384,7 +405,7 @@ function App() {
           await decrypt("Research", view.items[0].encrypted);
         }
         if (tick === 5)
-          await run({ kind: "Withdraw", worker: "Research", amount: 10 });
+          await run({ kind: "Withdraw", worker: "Research", amount: "10" });
         if (tick === 6) switchRole("Summary");
         if (tick === 7) switchRole("Translation");
         if (tick === 8) switchRole("External Observer");
@@ -403,7 +424,7 @@ function App() {
     history.length === 0 &&
     role === boss &&
     jobs === defaults &&
-    deposit === 100;
+    deposit === "100";
   const running = busy || auto;
 
   const showResult = (i: number) => mine[i] && <Compilation r={mine[i]} />;
@@ -555,6 +576,18 @@ function App() {
               team={team}
               mine={mine}
               load={saveReceipt}
+              audience={audience}
+              setAudience={setAudience}
+              history={disclosures[audience] ?? []}
+              payments={
+                view.type === "boss" || view.type === "worker" ? view.items : []
+              }
+              record={(who, item) =>
+                setDisclosures((old) => ({
+                  ...old,
+                  [who]: [...(old[who] ?? []), item],
+                }))
+              }
             />
             <article className="card">
               {(view.type === "boss" ||
@@ -732,15 +765,13 @@ function App() {
                                       />
                                       <input
                                         aria-label={job.worker + " amount"}
-                                        type="number"
-                                        min="1"
+                                        type="text"
+                                        inputMode="decimal"
                                         disabled={!job.active || running}
-                                        value={
-                                          isNaN(job.amount) ? "" : job.amount
-                                        }
+                                        value={job.amount}
                                         onChange={(e) =>
                                           change({
-                                            amount: e.target.valueAsNumber,
+                                            amount: e.target.value,
                                           })
                                         }
                                       />
@@ -750,10 +781,15 @@ function App() {
                                 <div className="line">
                                   Total / available{" "}
                                   <b>
-                                    {selected.reduce(
-                                      (n, j) => n + (j.amount || 0),
-                                      0,
-                                    )}{" "}
+                                    {(() => {
+                                      try {
+                                        return sumAmounts(
+                                          selected.map((j) => j.amount || "0"),
+                                        );
+                                      } catch {
+                                        return "—";
+                                      }
+                                    })()}{" "}
                                     / {view.balance} demo USDT
                                   </b>
                                 </div>
@@ -837,7 +873,7 @@ function App() {
                     )}
                     {paid && (
                       <>
-                        {view.balance > 0 && !more && (
+                        {cmpAmount(view.balance, "0") > 0 && !more && (
                           <button
                             className="another"
                             disabled={running}
@@ -850,7 +886,7 @@ function App() {
                                 defaults.map((j) => ({
                                   ...j,
                                   active: j.worker === "Research",
-                                  amount: 10,
+                                  amount: "10",
                                 })),
                               );
                             }}
@@ -858,11 +894,23 @@ function App() {
                             New payout batch
                           </button>
                         )}
+                        {manual && (
+                          <ManualPay rows={manual.rows} note={manual.note} />
+                        )}
                         <ReceiptExport
                           items={view.items}
                           boss
                           signer={issuer}
                           load={saveReceipt}
+                          audience={audience}
+                          setAudience={setAudience}
+                          history={disclosures[audience] ?? []}
+                          record={(who, item) =>
+                            setDisclosures((old) => ({
+                              ...old,
+                              [who]: [...(old[who] ?? []), item],
+                            }))
+                          }
                         />
                         <section className="grants">
                           <h3>
@@ -874,26 +922,63 @@ function App() {
                               type="checkbox"
                               checked={grant.totals}
                               disabled={running}
-                              onChange={() =>
-                                share({ ...grant, totals: !grant.totals })
-                              }
+                              onChange={() => {
+                                const next = { ...grant, totals: !grant.totals };
+                                share(next);
+                                if (next.totals)
+                                  setDisclosures((old) => ({
+                                    ...old,
+                                    auditor: [
+                                      ...(old.auditor ?? []),
+                                      {
+                                        kind: "grant-totals",
+                                        count: view.items.length,
+                                        total: sumAmounts(
+                                          view.items.map((p) => p.amount),
+                                        ),
+                                      },
+                                    ],
+                                  }));
+                              }}
                             />{" "}
                             Total and count
                           </label>
+                          <DisclosureWarning
+                            audience="auditor"
+                            history={(disclosures.auditor ?? []).slice(0, -1)}
+                            proposed={
+                              (disclosures.auditor ?? []).at(-1) ?? null
+                            }
+                            payments={view.items}
+                          />
                           {view.items.map((p, i) => (
                             <label key={i}>
                               <input
                                 type="checkbox"
                                 disabled={running}
                                 checked={grant.items.includes(i)}
-                                onChange={() =>
+                                onChange={() => {
+                                  const checked = !grant.items.includes(i);
                                   share({
                                     ...grant,
-                                    items: grant.items.includes(i)
-                                      ? grant.items.filter((k) => k !== i)
-                                      : [...grant.items, i],
-                                  })
-                                }
+                                    items: checked
+                                      ? [...grant.items, i]
+                                      : grant.items.filter((k) => k !== i),
+                                  });
+                                  if (checked)
+                                    setDisclosures((old) => ({
+                                      ...old,
+                                      auditor: [
+                                        ...(old.auditor ?? []),
+                                        {
+                                          kind: "grant-item",
+                                          payment: i,
+                                          amount: parseAmount(p.amount),
+                                          worker: p.worker,
+                                        },
+                                      ],
+                                    }));
+                                }}
                               />
                               {p.worker} · {p.task} · {p.amount} demo USDT
                             </label>
@@ -949,6 +1034,15 @@ function App() {
                           boss={false}
                           signer={issuer}
                           load={saveReceipt}
+                          audience={audience}
+                          setAudience={setAudience}
+                          history={disclosures[audience] ?? []}
+                          record={(who, item) =>
+                            setDisclosures((old) => ({
+                              ...old,
+                              [who]: [...(old[who] ?? []), item],
+                            }))
+                          }
                         />
                         <h3>Unshield / Withdraw</h3>
                         <p>
@@ -956,14 +1050,14 @@ function App() {
                           stays private.
                         </p>
                         <code>{wallet(role as Worker)}</code>
-                        {view.balance > 0 && (
+                        {cmpAmount(view.balance, "0") > 0 && (
                           <Edges
                             entries={entries}
                             amount={withdraw}
                             address={wallet(role as Worker)}
                           />
                         )}
-                        {view.balance > 0 && (
+                        {cmpAmount(view.balance, "0") > 0 && (
                           <div className="form">
                             <Amount
                               disabled={running}

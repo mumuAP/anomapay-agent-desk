@@ -15,6 +15,9 @@ import { isValidPayAddress } from "@anomaorg/anoma-app-sdk";
 import { initialize, compile, identities } from "../src/arm";
 import { envelope } from "../src/note";
 import { verifyReceipt } from "../src/receipts";
+import { parseAmount, sumAmounts } from "../src/amount";
+import { usagePace } from "../src/guardrails";
+import { manualPaymentList } from "../src/paylist";
 import {
   review,
   createIntent,
@@ -33,6 +36,27 @@ const read = (): State =>
     ? JSON.parse(readFileSync(file, "utf8"))
     : { requests: {}, events: [] };
 const limits = { daily: 100, cap: 50, paused: false, threshold: 30 };
+function cliUsage(events: Event[], recipient?: string) {
+  const day = new Date().toISOString().slice(0, 10);
+  const approved = events.filter(
+    (e) =>
+      e.state === "approved" &&
+      new Date(e.time).toISOString().slice(0, 10) === day,
+  );
+  const spent = sumAmounts(approved.map((e) => e.amount));
+  const recipientSpent = recipient
+    ? sumAmounts(
+        approved.filter((e) => e.recipient === recipient).map((e) => e.amount),
+      )
+    : "0";
+  return {
+    daily: usagePace(spent === "0" && !approved.length ? "0" : spent, String(limits.daily)),
+    recipient: recipient
+      ? usagePace(recipientSpent, String(limits.daily))
+      : null,
+    note: "Local CLI/MCP usage for this queue only. Browser limits are a separate store. Settlement remains local-simulation.",
+  };
+}
 async function change<T>(fn: (db: State) => Promise<T>) {
   const fd = openSync(file + ".lock", "wx");
   try {
@@ -58,7 +82,7 @@ const tools = [
   ["validate_address", "Check a public Pay Address", schema("address")],
   [
     "create_request",
-    "Create an unsigned 15-minute USDT request, amount as a whole-unit string",
+    "Create an unsigned 15-minute USDT request, amount as a decimal string",
     schema("recipient", "amount", "purpose"),
   ],
   ["preflight", "Check a request against local limits", schema("request")],
@@ -94,8 +118,12 @@ async function call(name: string, args: Record<string, unknown>) {
       return {
         state: read().events.find((e) => e.id === args.id)?.state ?? "unknown",
       };
-    case "preflight":
-      return review(parseIntent(args.request), read().events, limits);
+    case "preflight": {
+      const request = parseIntent(args.request);
+      const events = read().events;
+      const result = review(request, events, limits);
+      return { ...result, usage: cliUsage(events, request.recipient) };
+    }
     case "propose":
       return change(async (db) => {
         const r = parseIntent(args.request),
@@ -145,7 +173,7 @@ async function human(id: string, accept: boolean) {
     const result = review(r, db.events, limits, Date.now(), true);
     if (!result.eligible) return { ...result, state: "blocked" };
     const team = identities(),
-      amount = Number(r.amount);
+      amount = parseAmount(r.amount);
     const mint = await compile(team, [], { kind: "Shield", amount });
     const paid = await compile(team, [mint], {
       kind: "Payout",
@@ -154,7 +182,18 @@ async function human(id: string, accept: boolean) {
       ],
     });
     db.events[index] = logEvent(r, "approved", "human");
-    return { state: "approved", commitments: paid.entry.commitments };
+    return {
+      state: "approved",
+      commitments: paid.entry.commitments,
+      manualPayments: await manualPaymentList([
+        {
+          worker: "Payee",
+          address: r.recipient,
+          amount,
+          asset: "USDT",
+        },
+      ]),
+    };
   });
 }
 const send = (v: unknown) => process.stdout.write(JSON.stringify(v) + "\n");

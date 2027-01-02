@@ -14,19 +14,68 @@ import { LiveAnomaPayAdapter } from "./settlement";
 
 import { noteReceipt } from "./note";
 import type { Result } from "./arm";
+import { DisclosureWarning } from "./DisclosureGate";
+import type { Audience, Disclosure, PaymentFact } from "./disclosure";
+import { cmpAmount, parseAmount, sumAmounts } from "./amount";
+import { assessDisclosure } from "./disclosure";
+
+function AudiencePick({
+  audience,
+  setAudience,
+  workers,
+}: {
+  audience: Audience;
+  setAudience: (a: Audience) => void;
+  workers: string[];
+}) {
+  return (
+    <label>
+      Disclose to
+      <select
+        aria-label="Disclosure audience"
+        value={audience}
+        onChange={(e) => setAudience(e.target.value as Audience)}
+      >
+        <option value="auditor">Auditor</option>
+        <option value="outsider">Outsider</option>
+        {workers.map((w) => (
+          <option key={w} value={"employee:" + w}>
+            Employee · {w}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export function NoteExports({
   team,
   mine,
   load,
+  audience,
+  setAudience,
+  history,
+  payments,
+  record,
 }: {
   team: Team;
   mine: Result[];
   load: (s: string) => void;
+  audience: Audience;
+  setAudience: (a: Audience) => void;
+  history: Disclosure[];
+  payments: PaymentFact[];
+  record: (audience: Audience, item: Disclosure) => void;
 }) {
   const [consent, agree] = useState(false),
-    [msg, report] = useState("");
+    [msg, report] = useState(""),
+    [pending, setPending] = useState<{
+      text: string;
+      item: Disclosure;
+    } | null>(null);
   const payouts = mine.filter((r) => r.entry.kind === "Payout");
   if (!payouts.length) return null;
+  const workers = [...new Set(payments.map((p) => p.worker))];
   return (
     <details className="tools receipts">
       <summary>ARM note receipts · v2</summary>
@@ -35,6 +84,11 @@ export function NoteExports({
         randomness. The signed Merkle root comes from this simulation. No
         on-chain settlement is proven.
       </p>
+      <AudiencePick
+        audience={audience}
+        setAudience={setAudience}
+        workers={workers}
+      />
       <label>
         <input
           type="checkbox"
@@ -53,9 +107,34 @@ export function NoteExports({
                 onClick={async () => {
                   try {
                     const text = await noteReceipt(team, r, j);
-                    load(text);
-                    save(text, "arm-note-v2");
-                    report("Ready in Verify Receipt.");
+                    const item: Disclosure = {
+                      kind: "note",
+                      payment: payments.findIndex(
+                        (row) =>
+                          row.worker === p.worker &&
+                          parseAmount(row.amount) === parseAmount(p.amount),
+                      ),
+                      amount: parseAmount(p.amount),
+                      recipient: p.address ?? "",
+                      issuer: team[r.owner].address,
+                    };
+                    const warning = assessDisclosure(
+                      audience,
+                      history,
+                      item,
+                      payments,
+                    );
+                    if (!warning.risks.length) {
+                      load(text);
+                      save(text, "arm-note-v2");
+                      record(audience, item);
+                      report("Ready in Verify Receipt.");
+                      return;
+                    }
+                    setPending({ text, item });
+                    report(
+                      "Review the cumulative disclosure warning before download.",
+                    );
                   } catch {
                     report("Unable to open this note.");
                   }
@@ -65,6 +144,27 @@ export function NoteExports({
               </button>
             </div>
           )),
+      )}
+      {pending && (
+        <>
+          <DisclosureWarning
+            audience={audience}
+            history={history}
+            proposed={pending.item}
+            payments={payments}
+          />
+          <button
+            onClick={() => {
+              load(pending.text);
+              save(pending.text, "arm-note-v2");
+              record(audience, pending.item);
+              setPending(null);
+              report("Ready in Verify Receipt.");
+            }}
+          >
+            Download after warning
+          </button>
+        </>
       )}
       <p role="status">{msg}</p>
     </details>
@@ -182,13 +282,26 @@ export function ReceiptExport({
   boss,
   signer,
   load,
+  audience,
+  setAudience,
+  history,
+  record,
 }: {
   items: Job[];
   boss: boolean;
   signer: Promise<Issuer>;
   load: (s: string) => void;
+  audience: Audience;
+  setAudience: (a: Audience) => void;
+  history: Disclosure[];
+  record: (audience: Audience, item: Disclosure) => void;
 }) {
   const [message, report] = useState("");
+  const [pending, setPending] = useState<{
+    text: string;
+    name: string;
+    item: Disclosure;
+  } | null>(null);
   const active = useRef(true);
   useEffect(() => {
     active.current = true;
@@ -196,20 +309,39 @@ export function ReceiptExport({
       active.current = false;
     };
   }, []);
-  async function create(item?: Job) {
+  async function create(item?: Job, index = -1) {
     try {
       const issuer = await signer;
       const text = item
         ? await minimumReceipt(issuer, item)
         : await totalReceipt(issuer, items);
       if (!active.current) return;
-      load(text);
-      save(text, item ? "minimum-receipt" : "total-receipt");
-      report("Exported. Open Verify Receipt to check the signature.");
+      const disclosure: Disclosure = item
+        ? { kind: "minimum", payment: index, minimum: "20" }
+        : {
+            kind: "total",
+            count: items.length,
+            total: sumAmounts(items.map((row) => row.amount)),
+          };
+      const warning = assessDisclosure(audience, history, disclosure, items);
+      if (!warning.risks.length) {
+        load(text);
+        save(text, item ? "minimum-receipt" : "total-receipt");
+        record(audience, disclosure);
+        report("Exported. Open Verify Receipt to check the signature.");
+        return;
+      }
+      setPending({
+        text,
+        name: item ? "minimum-receipt" : "total-receipt",
+        item: disclosure,
+      });
+      report("Review the cumulative disclosure warning before download.");
     } catch {
       report("Signing unavailable. Use a browser with Ed25519 support.");
     }
   }
+  const workers = [...new Set(items.map((i) => i.worker))];
   return (
     <section className="receipts">
       <h3>
@@ -219,21 +351,47 @@ export function ReceiptExport({
         Sign one statement about the simulated ledger. The file omits
         identities, tasks and individual amounts.
       </p>
+      <AudiencePick
+        audience={audience}
+        setAudience={setAudience}
+        workers={workers}
+      />
       {boss && (
         <button onClick={() => create()}>
-          Export total &amp; count · {items.reduce((n, i) => n + i.amount, 0)} /{" "}
+          Export total &amp; count · {sumAmounts(items.map((i) => i.amount))} /{" "}
           {items.length}
         </button>
       )}
       {items.map((item, i) =>
-        item.amount >= 20 ? (
-          <button key={i} onClick={() => create(item)}>
+        cmpAmount(item.amount, 20) >= 0 ? (
+          <button key={i} onClick={() => create(item, i)}>
             Export ≥ 20 · {item.worker} · #{i + 1}
           </button>
         ) : null,
       )}
-      {!boss && !items.some((i) => i.amount >= 20) && (
+      {!boss && !items.some((i) => cmpAmount(i.amount, 20) >= 0) && (
         <p>No payment meets the 20 demo USDT minimum.</p>
+      )}
+      {pending && (
+        <>
+          <DisclosureWarning
+            audience={audience}
+            history={history}
+            proposed={pending.item}
+            payments={items}
+          />
+          <button
+            onClick={() => {
+              load(pending.text);
+              save(pending.text, pending.name);
+              record(audience, pending.item);
+              setPending(null);
+              report("Exported. Open Verify Receipt to check the signature.");
+            }}
+          >
+            Download after warning
+          </button>
+        </>
       )}
       <p role="status">{message}</p>
     </section>

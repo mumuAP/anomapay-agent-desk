@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { isValidPayAddress } from "@anomaorg/anoma-app-sdk";
+import { parseAmount, sumAmounts } from "./amount";
 import { assess, type Order } from "./guardrails";
 import type { DeskProps, Contact } from "./Contacts";
 export function readRows(text: string, contacts: Contact[]) {
@@ -26,15 +27,23 @@ export function readRows(text: string, contacts: Contact[]) {
     )
       return fail("Unsafe formula or control character.");
     if (!isValidPayAddress(address)) return fail("Invalid Pay Address.");
-    if (!/^[1-9]\d{0,6}$/.test(value) || BigInt(value) > 1000000n)
-      return fail("Invalid whole amount.");
+    try {
+      parseAmount(value);
+    } catch {
+      return fail("Invalid decimal amount.");
+    }
     if (!task || task.length > 64)
       return fail("Purpose must contain 1–64 characters.");
     if (!contact) return fail("Add this address to contacts first.");
     if (jobs.some((j) => j.address === address))
       return fail("Duplicate recipient.");
     if (jobs.length >= 50) return fail("Batch limit exceeded.");
-    jobs.push({ address, amount: Number(value), task, worker: contact.name });
+    jobs.push({
+      address,
+      amount: parseAmount(value),
+      task,
+      worker: contact.name,
+    });
   });
   return { jobs, errors };
 }
@@ -56,8 +65,8 @@ export function Batch({
       <summary>Batch payments · CSV</summary>
       <p>
         Add contacts first. Paste up to 50 rows of address,amount,purpose with
-        an optional header. Use whole demo USDT and plain text without quotes,
-        formulas or extra commas.
+        an optional header. Use decimal demo USDT with up to 18 places and plain
+        text without quotes, formulas or extra commas.
       </p>
       <textarea
         aria-label="Batch CSV"
@@ -83,7 +92,7 @@ export function Batch({
       {!!jobs.length && (
         <p>
           <b>
-            Total {jobs.reduce((n, j) => n + BigInt(j.amount), 0n).toString()}{" "}
+            Total {sumAmounts(jobs.map((j) => j.amount))}{" "}
             demo USDT
           </b>{" "}
           · {rule.reason}

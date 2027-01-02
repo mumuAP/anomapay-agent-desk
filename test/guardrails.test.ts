@@ -58,7 +58,7 @@ it("enforces the daily limit across workers, ignores withdrawals and rolls at UT
       amount: 10,
     },
   );
-  expect(spentToday(entries, new Date(time))).toBe(70);
+  expect(spentToday(entries, new Date(time))).toBe("70");
   expect(assess(policy, orders, team, entries, new Date(time)).reason).toMatch(
     /Split/,
   );
@@ -164,8 +164,8 @@ it("restores daily spend and emergency pause on reload and resets only spend at 
   const saved = loadLimits(store, now);
   expect(JSON.parse(db.get(storageKey)!)).toEqual({
     day: "2026-12-18",
-    total: 65,
-    daily: 90,
+    total: "65",
+    daily: "90",
     paused: true,
   });
   expect(
@@ -189,16 +189,16 @@ it("restores daily spend and emergency pause on reload and resets only spend at 
       now,
       resumed,
     ),
-  ).toBe(65);
+  ).toBe("65");
   editLimits(store, { paused: true }, now);
   const tomorrow = new Date("2026-12-19T00:00:00Z");
   expect(loadLimits(store, tomorrow)).toEqual({
     day: "2026-12-19",
-    total: 0,
+    total: "0",
     paused: true,
-    daily: 90,
+    daily: "90",
   });
-  expect(loadLimits(store, tomorrow).total).toBe(0);
+  expect(loadLimits(store, tomorrow).total).toBe("0");
   editLimits(store, { paused: false }, tomorrow);
-  expect(charge(store, 30, tomorrow).total).toBe(30);
+  expect(charge(store, 30, tomorrow).total).toBe("30");
 });

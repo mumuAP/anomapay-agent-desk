@@ -49,8 +49,7 @@ function map(c: typeof snapshot.chain): SupportedChainConfig {
 }
 export const config = map(snapshot.chain);
 export const token = config.tokens[0];
-export const units = (whole: bigint | number) =>
-  BigInt(whole) * 10n ** BigInt(token.decimals);
+export { unitsOf as units } from "./amount";
 export const display = (amount: bigint) =>
   formatBalance(amount, token.decimals, 0);
 export async function refreshConfig() {

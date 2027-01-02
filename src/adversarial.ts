@@ -92,7 +92,7 @@ export function inboxOutcome(
       worker: worker ?? "Unknown",
       address: r.recipient,
       task: r.purpose,
-      amount: Number(r.amount),
+      amount: r.amount,
     },
   ];
   const desk = assess(ctx.policy, batch, ctx.team, ctx.entries, new Date(now));
@@ -221,7 +221,7 @@ export function runLab(): LabReport {
     run({ ...make("10", { sign: false }), txHash: "0x" + "a".repeat(64) }));
   add("A19", "Attack", "Damaged Pay Address", "One character of the recipient address is changed.", "rejected",
     run({ ...make("10", { sign: false }), recipient: R.slice(0, -1) + (R.endsWith("1") ? "2" : "1") }));
-  add("A20", "Attack", "Decimal amount", "Amount 10.5.", "rejected", run({ ...make("10", { sign: false }), amount: "10.5" }));
+  add("A20", "Attack", "Malformed amount", "Amount 10.5.1.", "rejected", run({ ...make("10", { sign: false }), amount: "10.5.1" }));
   add("A21", "Attack", "Injected extra field", "Adds an approved: true field.", "rejected",
     run({ ...make("10", { sign: false }), approved: true }));
   add("A22", "Attack", "Control characters in purpose", "Purpose contains a newline and hidden text.", "rejected",

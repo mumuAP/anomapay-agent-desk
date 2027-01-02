@@ -2,6 +2,7 @@ import * as sdk from "@anomaorg/anoma-app-sdk";
 import { envelope, signBody, authentic } from "./note";
 import { token } from "./config";
 import { type Policy } from "./guardrails";
+import { parseAmount, unitsAllowZero, unitsOf } from "./amount";
 export type Intent = {
   version: 1;
   id: string;
@@ -51,8 +52,7 @@ export function parseIntent(input: unknown): Intent {
     !sdk.isValidPayAddress(r.recipient) ||
     r.token !== token.address ||
     typeof r.amount !== "string" ||
-    !/^[1-9]\d{0,6}$/.test(r.amount) ||
-    BigInt(r.amount) > 1000000n ||
+    parseIntentAmount(r.amount) === null ||
     typeof r.purpose !== "string" ||
     !r.purpose.trim() ||
     r.purpose.length > 64 ||
@@ -70,6 +70,13 @@ export function parseIntent(input: unknown): Intent {
     throw Error("Invalid recipient signature");
   return r;
 }
+function parseIntentAmount(amount: string) {
+  try {
+    return parseAmount(amount) === amount ? amount : null;
+  } catch {
+    return null;
+  }
+}
 export function createIntent(
   recipient: string,
   amount: string,
@@ -83,7 +90,7 @@ export function createIntent(
     id: crypto.randomUUID(),
     recipient,
     token: token.address,
-    amount,
+    amount: parseAmount(amount),
     purpose,
     expires,
   };
@@ -112,7 +119,7 @@ export function review(
       new Date(now).toISOString().slice(0, 10),
   );
   const total = (rows: Event[]) =>
-    rows.reduce((n, e) => n + BigInt(e.amount), BigInt(r.amount));
+    rows.reduce((n, e) => n + unitsOf(e.amount), unitsOf(r.amount));
   const recent = past.filter(
     (e) => e.recipient === r.recipient && e.time > now - 60000,
   );
@@ -123,11 +130,11 @@ export function review(
     ),
     unexpired: Date.parse(r.expires) > now,
     authorized: !policy.paused && (!policy.until || policy.until > now),
-    single: BigInt(r.amount) <= BigInt(policy.cap),
-    daily: total(today) <= BigInt(policy.daily),
+    single: unitsOf(r.amount) <= unitsAllowZero(policy.cap),
+    daily: total(today) <= unitsAllowZero(policy.daily),
     recipient:
       total(today.filter((e) => e.recipient === r.recipient)) <=
-      BigInt(policy.caps?.[r.recipient] ?? policy.daily),
+      unitsAllowZero(policy.caps?.[r.recipient] ?? policy.daily),
   };
   return {
     ...envelope,
