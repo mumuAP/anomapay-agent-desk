@@ -8,7 +8,7 @@ it("locates invalid CSV rows and excludes formula cells", () => {
   const rows = readRows(
     [
       "address,amount,purpose",
-      address + ",2,Report",
+      address + ",2.5,Report",
       "bad,5,Design",
       address + ",1e3,Test",
       address + ",1, =CMD()",
@@ -17,6 +17,7 @@ it("locates invalid CSV rows and excludes formula cells", () => {
     [{ name: "ABC", address }],
   );
   expect(rows.jobs).toHaveLength(1);
+  expect(rows.jobs[0].amount).toBe("2.5");
   expect(rows.errors.map((s) => s.split(" ·")[0])).toEqual([
     "Line 3",
     "Line 4",

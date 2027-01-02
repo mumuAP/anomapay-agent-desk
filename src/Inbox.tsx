@@ -61,7 +61,7 @@ export function Inbox({
         worker: worker ?? "Unknown",
         address: r.recipient,
         task: r.purpose,
-        amount: Number(r.amount),
+        amount: r.amount,
       },
     ];
     const desk = assess(policy, batch, team, entries);
@@ -243,18 +243,15 @@ export function Inbox({
             <label>
               Recipient cap{" "}
               <input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 disabled={busy}
-                min={0}
-                max={1000000}
                 value={policy.caps?.[chosen.address] ?? policy.daily}
                 onChange={(e) => {
-                  const n = Number(e.target.value);
-                  if (Number.isSafeInteger(n) && n >= 0 && n <= 1000000)
-                    change({
-                      ...policy,
-                      caps: { ...policy.caps, [chosen.address]: n },
-                    });
+                  change({
+                    ...policy,
+                    caps: { ...policy.caps, [chosen.address]: e.target.value },
+                  });
                 }}
               />
             </label>

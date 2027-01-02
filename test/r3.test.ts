@@ -15,6 +15,7 @@ import {
   type Entry,
 } from "../src/ledger";
 import { units } from "../src/config";
+import { sumAmounts } from "../src/amount";
 beforeAll(initialize);
 import { noteReceipt, verifyNote, signBody } from "../src/note";
 import { verifyReceipt } from "../src/receipts";
@@ -136,8 +137,10 @@ it("conserves value across 150 randomized top-ups, forwards and external notes",
         payments: [{ worker, task: "test", amount, encrypted: "" }],
       });
       expect(
-        Object.values(balances(h)).reduce((a, b) => a + b) +
-          (worker === "Outside" ? m : 0),
+        sumAmounts([
+          ...Object.values(balances(h)),
+          worker === "Outside" ? m : 0,
+        ]),
       ).toBe(publicView(h).pool);
     }
   }

@@ -220,6 +220,8 @@ try {
   await click("Pay privately");
   await has("Signed");
   assert.ok(await visible("40 demo USDT"));
+  await has("waiting for manual payment");
+  await has("Manual AnomaPay payments");
   const receipt = await download("Export total & count · 60 / 3");
   assert.equal(JSON.parse(receipt).claim.total, 60);
   await click("Verify Receipt");
@@ -276,7 +278,11 @@ try {
     if (name !== "Research") assert.ok(!(await visible("Topic scan")));
     await click("Hide receipt");
   }
-  const minimum = await download("Export ≥ 20 · Research · #1");
+  await click("Export ≥ 20 · Research · #1");
+  await has(
+    "This is a local warning. It cannot revoke files that were already exported.",
+  );
+  const minimum = await download("Download after warning");
   assert.deepEqual(JSON.parse(minimum).claim, { kind: "minimum", minimum: 20 });
   await click("Verify Receipt");
   await click("Load last export");
@@ -439,7 +445,11 @@ try {
   const exportName = "Export note · Research · 25 · batch 2";
   assert.ok(await btn(exportName).isDisabled());
   await input("Share amount and recipient").check();
-  const opening = JSON.parse(await download(exportName));
+  await click(exportName);
+  await has(
+    "This is a local warning. It cannot revoke files that were already exported.",
+  );
+  const opening = JSON.parse(await download("Download after warning"));
   assert.equal(opening.version, 2);
   await click("Verify Receipt");
   await click("Load last export");

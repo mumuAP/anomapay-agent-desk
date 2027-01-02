@@ -1,4 +1,5 @@
 import * as sdk from "@anomaorg/anoma-app-sdk";
+import { parseAmount, unitsOf } from "./amount";
 import { config, token, units, hex, unhex } from "./config";
 import type { Team, Result } from "./arm";
 
@@ -91,18 +92,21 @@ export async function noteReceipt(team: Team, result: Result, payment: number) {
   const index = result.outputs.findIndex(
     (r) =>
       r.valueRef === expected.valueRef &&
-      r.quantity === units(p.amount) &&
+      r.quantity === units(parseAmount(p.amount)) &&
       r.nkCommitment === expected.nkCommitment,
   );
   if (index < 0) throw Error("Note missing");
-  const note = { ...result.outputs[index], quantity: String(units(p.amount)) };
+  const note = {
+    ...result.outputs[index],
+    quantity: String(units(parseAmount(p.amount))),
+  };
   const body = {
     ...envelope,
     version: 2,
     issuer: team[result.owner].address,
     recipient,
     token: token.address,
-    amount: String(p.amount),
+    amount: parseAmount(p.amount),
     note,
     commitment: e.commitments[index],
     index,
@@ -114,6 +118,13 @@ export async function noteReceipt(team: Team, result: Result, payment: number) {
     null,
     2,
   );
+}
+function parseAmountSafe(amount: string) {
+  try {
+    return parseAmount(amount);
+  } catch {
+    return null;
+  }
 }
 export async function verifyNote(raw: string) {
   try {
@@ -135,8 +146,7 @@ export async function verifyNote(raw: string) {
       !Array.isArray(r.path) ||
       r.path.length !== Math.ceil(Math.log2(r.count)) ||
       typeof r.amount !== "string" ||
-      !/^[1-9]\d{0,6}$/.test(r.amount) ||
-      BigInt(r.amount) > 1000000n
+      parseAmountSafe(r.amount) === null
     )
       return null;
     if (
@@ -148,7 +158,7 @@ export async function verifyNote(raw: string) {
     if (
       Object.entries(expected).some(([k, v]) => r.note[k] !== v) ||
       r.note.isEphemeral !== false ||
-      r.note.quantity !== String(units(BigInt(r.amount)))
+      r.note.quantity !== String(unitsOf(parseAmount(r.amount)))
     )
       return null;
     for (const s of [r.note.nonce, r.note.randSeed])

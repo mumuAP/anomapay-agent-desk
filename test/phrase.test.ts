@@ -18,6 +18,7 @@ it("drafts unsigned English and Chinese requests only for unambiguous contacts",
     expect(r.amount).toBe("25");
     expect(r.signature).toBeUndefined();
   }
+  expect(phrase("pay Research 25.5 for the report", list).amount).toBe("25.5");
   for (const s of [
     "pay Bob 25 for work",
     "pay Research -1 for work",

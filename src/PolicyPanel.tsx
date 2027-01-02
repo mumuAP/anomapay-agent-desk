@@ -5,10 +5,13 @@ import { type Job } from "./ledger";
 import { previewPayout, wallet, type Result, type Team } from "./arm";
 import {
   spentToday,
+  usagePace,
+  recipientSpentToday,
   type Policy,
   type Order,
   type Decision,
 } from "./guardrails";
+import { sumAmounts } from "./amount";
 import { short } from "./Panels";
 
 type Props = {
@@ -19,6 +22,42 @@ type Props = {
   set: (p: Policy) => void;
   busy: boolean;
 };
+function UsageMeters({
+  history,
+  policy: p,
+  contacts,
+}: Pick<Props, "history" | "policy" | "contacts">) {
+  const entries = history.map((r) => r.entry);
+  const daily = usagePace(
+    spentToday(entries, new Date(), p.usage),
+    p.daily,
+  );
+  return (
+    <div className="usage">
+      <p>
+        Daily limit · {daily.spent} / {daily.cap} used ({daily.usedPercent}%) ·{" "}
+        {daily.remaining} remaining · {daily.perHour} per hour since 00:00 UTC
+        {daily.hoursToCap === null
+          ? " · no spend yet today"
+          : ` · about ${daily.hoursToCap} hours of budget left at this pace`}
+      </p>
+      {contacts.map((c) => {
+        const cap = p.caps?.[c.address] ?? p.daily;
+        const pace = usagePace(recipientSpentToday(entries, c.address), cap);
+        return (
+          <p key={c.address}>
+            {c.name} limit · {pace.spent} / {pace.cap} used ({pace.usedPercent}
+            %) · {pace.remaining} remaining · {pace.perHour} per hour
+            {pace.hoursToCap === null
+              ? ""
+              : ` · about ${pace.hoursToCap} hours left at this pace`}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 export function Guardrails({ contacts, history, policy: p, set, busy }: Props) {
   const spent = spentToday(
     history.map((r) => r.entry),
@@ -52,20 +91,24 @@ export function Guardrails({ contacts, history, policy: p, set, busy }: Props) {
           <label key={k}>
             {label}
             <input
-              type="number"
-              min={0}
-              max={1000000}
+              type="text"
+              inputMode="decimal"
               disabled={busy}
-              value={Number.isNaN(p[k]) ? "" : p[k]}
-              onChange={(e) => set({ ...p, [k]: e.target.valueAsNumber })}
+              value={p[k]}
+              onChange={(e) => set({ ...p, [k]: e.target.value })}
             />
           </label>
         ))}
       </div>
       <p>{spent} spent today · demo USDT · UTC · saved in this browser</p>
+      <UsageMeters
+        history={history}
+        policy={p}
+        contacts={contacts}
+      />
       <p>
         Reset and reload keep daily usage and emergency pause. Usage resets at
-        00:00 UTC.
+        00:00 UTC. Pace figures are a local estimate from this browser clock.
       </p>
       <details>
         <summary>
@@ -120,7 +163,7 @@ export function Review({
         Approval queue <small>Pending approval</small>
       </h3>
       <p>
-        One batch · {orders.reduce((n, o) => n + o.amount, 0)} demo USDT.
+        One batch · {sumAmounts(orders.map((o) => o.amount))} demo USDT.
         Approval releases all listed payments together.
       </p>
       {orders.map((o) => (

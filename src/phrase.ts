@@ -3,8 +3,8 @@ import { createIntent } from "./intents";
 export function phrase(text: string, contacts: Contact[]) {
   const line = text.trim();
   const m =
-    /^pay\s+(.+?)\s+(\d+)(?:\s+USDT)?\s+for\s+(.+)$/i.exec(line) ??
-    /^(?:给|付给|支付给|转给)\s*(.+?)\s*(?:支付\s*|转账\s*)?(\d+)\s*(?:USDT|元)?\s*[,，]?\s*(?:用于|用途[：:]?|作为|购买)\s*(.+)$/i.exec(
+    /^pay\s+(.+?)\s+(\d+(?:\.\d{1,18})?)(?:\s+USDT)?\s+for\s+(.+)$/i.exec(line) ??
+    /^(?:给|付给|支付给|转给)\s*(.+?)\s*(?:支付\s*|转账\s*)?(\d+(?:\.\d{1,18})?)\s*(?:USDT|元)?\s*[,，]?\s*(?:用于|用途[：:]?|作为|购买)\s*(.+)$/i.exec(
       line,
     );
   if (!m) throw Error("Unrecognized format");

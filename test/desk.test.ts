@@ -12,6 +12,7 @@ import {
   initialGrant,
   type Entry,
 } from "../src/ledger";
+import { cmpAmount, sumAmounts } from "../src/amount";
 beforeAll(initialize);
 const pay = sdk.getPayAddressFromKeyring;
 it("initializes WASM and decodes all four public fields", () => {
@@ -158,15 +159,17 @@ it("conserves value and limits each view after every move in 150 shuffled rounds
           ...signal,
           kind: "Withdraw",
           worker: p.worker as import("../src/ledger").Worker,
-          amount: 1 + random(p.amount),
+          amount: 1 + random(Number(p.amount)),
           address: "out",
         });
-      } else pool += event.kind === "Shield" ? event.amount : -event.amount;
+      } else
+        pool +=
+          event.kind === "Shield" ? Number(event.amount) : -Number(event.amount);
       const funds = Object.values(balances(entries));
-      expect(Math.min(...funds)).toBeGreaterThanOrEqual(0);
-      expect(funds.reduce((a, b) => a + b)).toBe(pool);
+      expect(funds.every((n) => cmpAmount(n, "0") >= 0)).toBe(true);
+      expect(sumAmounts(funds)).toBe(String(pool));
       const pub = publicView(entries);
-      expect(pub.pool).toBe(pool);
+      expect(pub.pool).toBe(String(pool));
       const all = entries.flatMap((e) =>
         e.kind === "Payout" ? e.payments : [],
       );
@@ -177,7 +180,9 @@ it("conserves value and limits each view after every move in 150 shuffled rounds
         expect(privateView(entries, worker, initialGrant)).toEqual({
           type: "worker",
           balance: balances(entries)[worker],
-          items: all.filter((p) => p.worker === worker),
+          items: all
+            .filter((p) => p.worker === worker)
+            .map((p) => ({ ...p, amount: String(p.amount) })),
         });
       expect(privateView(entries, "Auditor", initialGrant)).toEqual({
         type: "audit",
@@ -190,11 +195,15 @@ it("conserves value and limits each view after every move in 150 shuffled rounds
         type: "audit",
         totals: {
           count: all.length,
-          total: all.reduce((a, p) => a + p.amount, 0),
+          total: sumAmounts(all.map((p) => p.amount)),
         },
         items: all
           .slice(0, 1)
-          .map(({ worker, amount, task }) => ({ worker, amount, task })),
+          .map(({ worker, amount, task }) => ({
+            worker,
+            amount: String(amount),
+            task,
+          })),
       });
     }
   }

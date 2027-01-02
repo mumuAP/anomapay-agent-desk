@@ -40,7 +40,7 @@ export class LocalArmAdapter implements SettlementAdapter {
               worker !== signed.worker ||
               address !== signed.address ||
               task !== signed.task ||
-              amount !== signed.amount
+              String(amount) !== String(signed.amount)
             );
           }))
       )

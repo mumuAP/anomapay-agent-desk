@@ -1,6 +1,7 @@
 import type { Job } from "./ledger";
 import { verifyNote } from "./note";
 import { checkAmount } from "./ledger";
+import { cmpAmount, parseAmount, sumAmounts, unitsOf } from "./amount";
 
 const format = "AgentDesk/local-receipt/Ed25519/v1";
 const enc = new TextEncoder();
@@ -18,7 +19,7 @@ function bytes(s: string, length: number) {
   return Uint8Array.from(s.match(/../g)!, (h) => parseInt(h, 16));
 }
 type Claim =
-  | { kind: "total"; count: number; total: number }
+  | { kind: "total"; count: number; total: number | string }
   | { kind: "minimum"; minimum: 20 };
 export async function issueKey() {
   const pair = (await crypto.subtle.generateKey("Ed25519", false, [
@@ -49,15 +50,16 @@ async function sign(key: Issuer, claim: Claim) {
 export async function totalReceipt(key: Issuer, items: Job[]) {
   if (!items.length) throw Error("No payments");
   items.forEach((i) => checkAmount(i.amount));
+  const total = sumAmounts(items.map((j) => j.amount));
   return sign(key, {
     kind: "total",
     count: items.length,
-    total: items.reduce((sum, j) => sum + j.amount, 0),
+    total: total.includes(".") ? total : Number(total),
   });
 }
 export async function minimumReceipt(key: Issuer, item: Job) {
   checkAmount(item.amount);
-  if (item.amount < 20) throw Error("Below minimum");
+  if (cmpAmount(item.amount, 20) < 0) throw Error("Below minimum");
   return sign(key, { kind: "minimum", minimum: 20 });
 }
 export async function verifyReceipt(raw: string) {
@@ -70,10 +72,8 @@ export async function verifyReceipt(raw: string) {
     if (
       claim.kind === "total" &&
       Number.isSafeInteger(claim.count) &&
-      Number.isSafeInteger(claim.total) &&
       claim.count > 0 &&
-      claim.total >= claim.count &&
-      claim.total <= 1000000
+      validTotal(claim.total)
     )
       safe = { kind: "total", count: claim.count, total: claim.total };
     else if (claim.kind === "minimum" && claim.minimum === 20)
@@ -101,6 +101,14 @@ export async function verifyReceipt(raw: string) {
     return { issuer: issuer as string, claim: safe };
   } catch {
     return null;
+  }
+}
+function validTotal(total: unknown) {
+  try {
+    const amount = parseAmount(total);
+    return unitsOf(amount) > 0n;
+  } catch {
+    return false;
   }
 }
 export function tamper(raw: string) {

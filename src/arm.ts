@@ -9,6 +9,7 @@ import {
   type Worker,
 } from "./ledger";
 
+import { parseAmount } from "./amount";
 import { config, token, units } from "./config";
 const vk = config.transferLogicVerifyingKey;
 const addr = (n: number): `0x${string}` =>
@@ -42,9 +43,9 @@ export type Result = {
   notes: Record<Agent, sdk.AppResource[]>;
 };
 export type Request =
-  | { kind: "Shield"; amount: number }
+  | { kind: "Shield"; amount: string | number }
   | { kind: "Payout"; jobs: Job[]; sender?: Agent }
-  | { kind: "Withdraw"; worker: Worker; amount: number };
+  | { kind: "Withdraw"; worker: Worker; amount: string | number };
 
 // SDK Parameters include a secret nullifier key. Drop it before any UI, state or export.
 function inspectable(parameters: sdk.Parameters) {
@@ -175,8 +176,7 @@ export async function compile(
       })),
     ];
     if (
-      notes[a].reduce((sum, r) => sum + BigInt(r.quantity), 0n) !==
-      units(expected[a])
+      notes[a].reduce((sum, r) => sum + BigInt(r.quantity), 0n) !== expected[a]
     )
       throw Error("Resource balance mismatch.");
   }
@@ -187,7 +187,7 @@ export async function compile(
         created,
         pub.encryptionPublicKey,
       );
-      if (!found.some((n) => n.resource.quantity === units(p.amount)))
+      if (!found.some((n) => n.resource.quantity === units(parseAmount(p.amount))))
         throw Error("Receiver output mismatch.");
     }
   }
@@ -223,11 +223,11 @@ function toAction(r: Request, address: string): Action {
         address,
         task,
         worker,
-        amount,
+        amount: parseAmount(amount),
         encrypted: "",
       })),
     };
-  return { ...r, address };
+  return { ...r, amount: parseAmount(r.amount), address };
 }
 
 function spendDraft(
@@ -257,7 +257,7 @@ function spendDraft(
           p.address ?? team[p.worker as Agent].address,
         ),
         token,
-        quantity: units(p.amount),
+        quantity: units(parseAmount(p.amount)),
       });
   } else
     draft.addReceiver({
@@ -275,7 +275,11 @@ export function previewPayout(team: Team, history: Result[], jobs: Job[]) {
   const sender = team["Boss Agent"].keys;
   const draft = spendDraft(team, history, {
     kind: "Payout",
-    payments: jobs.map((j) => ({ ...j, encrypted: "" })),
+    payments: jobs.map((j) => ({
+      ...j,
+      amount: parseAmount(j.amount),
+      encrypted: "",
+    })),
   }).build();
   return {
     commitments: sdk

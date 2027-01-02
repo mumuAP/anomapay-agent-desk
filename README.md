@@ -16,14 +16,20 @@ About five minutes, plus dependency installation for the local tests. No wallet 
 2. **Open the [live desk](https://mumuap.github.io/anomapay-agent-desk/).** Shield 100 demo USDT, click **Pay privately**, and view the round as Research and External Observer, following the [one-minute tour](#one-minute-tour).
 3. **Check a receipt.** After paying, export a receipt as described under [signed receipts](#try-the-controls) and open **Verify Receipt**. Use **Tamper 1 character** to check that verification fails.
 4. **Review an agent request.** The demo daily cap is 100. In a fresh browser profile, shield 100 demo USDT, expand **Agent inbox · review requests** and click **Load sample request**. Inspect the policy checks, then choose **Approve request** or **Reject request**.
-5. **Run the tests:** from the repository root (Node.js 24, npm 11), run `npm ci` once, then `npm test` to run the 40 unit tests. See the [CLI and MCP guide](docs/AGENT_API.md) for the agent tools.
+5. **Run the tests:** from the repository root (Node.js 24, npm 11), run `npm ci` once, then `npm test` to run the 49 unit tests. See the [CLI and MCP guide](docs/AGENT_API.md) for the agent tools.
 
 ![Settlement desk with public and private views](screenshots/local-desk.png)
+
+## Round six
+
+- **Cumulative disclosure check.** Before a later receipt or ARM note export to the same auditor, employee or outsider, the desk estimates what the new file plus earlier exports to that audience can reveal together. Example: a public total of 60 across three payments, plus disclosure of two of them, reveals the third. Multiple ARM receipts can also link the signer. The desk warns and suggests a summary or fewer fields. This is a local warning and cannot revoke files already exported.
+- **Manual AnomaPay list.** After a batch is approved, each payment is listed with recipient Pay Address, fingerprint, amount and asset, marked waiting for manual payment. The official app supports a prefilled pay link and QR. The user still confirms and pays in AnomaPay. This does not replace settlement, which remains simulated here.
+- **Fractional amounts and limit pace.** Browser, CLI and MCP accept the same decimal amounts. Guardrails show how quickly the daily limit and each recipient limit are being used. Pace figures are a local estimate from this browser clock.
 
 ## Round five
 
 - **Adversarial lab on the live page.** Expand **Adversarial lab · attack the payment policy** and press **Run adversarial lab**. It runs 31 fixed scenarios through the same functions the Agent inbox uses (`parseIntent`, `review`, `assess` and the English/Chinese sentence drafter `phrase`): 3 legitimate requests, 22 attacks on requests and policy, and 6 drafting cases, including instructions hidden in a sentence. It then runs a seeded sweep of 200 random requests checked against an independent oracle. On the live site the result is 28/28 attacks stopped or flagged, 3/3 legitimate requests kept, and 0 violations and 0 wrongly blocked of 200. Each row shows the scenario, the expected outcome and the actual outcome with the failed checks.
-- Attacks covered: over the per-payment cap, replay of an approved or paid request ID, expired request, emergency pause, ended authorization, unknown recipient, contact removed from the allowlist, daily cap, recipient cap, split payment (flagged for human review), insufficient balance, self-payment, amount or recipient changed after signing, forged signature, other token, fake transaction hash, damaged Pay Address, decimal amount, injected extra field and control characters in the purpose.
+- Attacks covered: over the per-payment cap, replay of an approved or paid request ID, expired request, emergency pause, ended authorization, unknown recipient, contact removed from the allowlist, daily cap, recipient cap, split payment (flagged for human review), insufficient balance, self-payment, amount or recipient changed after signing, forged signature, other token, fake transaction hash, damaged Pay Address, malformed amount, injected extra field and control characters in the purpose. Valid fractional amounts are accepted.
 - The lab uses its own demo identities and history. It does not change the desk, its saved request markers or the daily usage, and nothing is signed or sent. It checks the desk's local rules; it is not a statement about AnomaPay settlement, which the desk does not perform.
 - The judge tour gained a sixth step, **Attack the payment policy**.
 - Why: newer agent-payment entries on the track, VeilCap and Agent Spend Desk, show judges an adversarial or red-team run of their policy. See [the comparison](docs/COMPARISON.md).
@@ -46,14 +52,15 @@ The hosted site includes these controls, and [demo-v3.mp4](https://mumuap.github
 
 ## BSC configuration
 
-Local simulation uses the [public BSC configuration](https://pay.v2.prod.heliax.app/configuration/all) captured on 2026-12-29, including USDT with 18 decimals. The form accepts whole demo units. The compiler scales them to bigint base units. Refresh checks the official endpoint on demand. Changed parameters require a reviewed snapshot update to keep the note domain stable. Synthetic wallets and placeholder Permit2 remain. No proofs, broadcast or funds.
+Local simulation uses the [public BSC configuration](https://pay.v2.prod.heliax.app/configuration/all) captured on 2026-12-29, including USDT with 18 decimals. The form, CLI and MCP accept decimal demo amounts with up to 18 places. Arithmetic uses bigint base units. Refresh checks the official endpoint on demand. Changed parameters require a reviewed snapshot update to keep the note domain stable. Synthetic wallets and placeholder Permit2 remain. No proofs, broadcast or funds.
 
 ## Try the controls
 
 - **Human guardrails.** Shield 100, then choose **Simulate blocked & pending**. Inspect the blocked address and limit checks. Toggle Emergency pause and try approving. Unpause and reject to keep the original batch. The default per-payment cap is 50, the UTC daily cap is 100 and payments above 30 need human review. The allowlist uses full Pay Addresses. Select **New payout batch** to spend remaining change.
 - **Across reloads.** The UTC date, daily spend, daily cap and emergency pause are saved in localStorage for this site in this browser. Refreshing, changing demo identities and Reset keep these controls. Usage returns to zero at 00:00 UTC. Pause stays on until you switch it off. Replaying the demo also counts toward the daily cap. If needed, shield funds and adjust the daily cap in Human guardrails. The Agent inbox also stores a marker for each approved request ID (`anomapay-agent-desk.paid.<request id>`, `reserved` or `paid`) so the same request cannot be paid twice in this browser. The judge tour saves only its ticked steps. No keys, addresses or receipts are saved in localStorage.
 - **Before you send.** Compare the public ERC-20 payment graph with the shielded view. Change an amount and inspect the unsigned ARM draft. A preview moves no funds.
-- **Signed receipts.** Pay the default batch. As Boss Agent export 60 across three payments. As Research export only the statement that one payment was at least 20. Open **Verify Receipt** and load the last export or paste the original JSON. Choose **Tamper 1 character** to see verification fail. These signed local claims establish neither on-chain payment nor an independent range proof.
+- **Signed receipts.** Pay the default batch. As Boss Agent export 60 across three payments. As Research export only the statement that one payment was at least 20. Open **Verify Receipt** and load the last export or paste the original JSON. Choose **Tamper 1 character** to see verification fail. These signed local claims establish neither on-chain payment nor an independent range proof. Before a later export to the same audience, the desk estimates what the new file plus earlier exports can reveal together, such as a public total of 60 plus two disclosed payments revealing the third, or two ARM notes linking one signer. The warning is local and cannot revoke files already exported.
+- **Manual AnomaPay list.** After a batch is approved, the desk lists each recipient Pay Address, fingerprint, amount and asset, marked **waiting for manual payment**. The live AnomaPay app accepts a prefilled pay link and QR of the form `/personal/pay/<data>` and a send link that prefills the address. Opening those links still requires the user to confirm and pay in AnomaPay. The list does not settle funds. Demo addresses in this desk are local identities.
 - **Backups and settlement.** In Agent identities, use a unique passphrase to download an encrypted backup of all four demo identities. Restore before funding, then check the allowlist. The file excludes balances, history and receipt signing keys. Live Mode offers a readiness check and always blocks submission. There is no silent fallback to the simulator.
 
 **Contacts & deposits** accepts an external nickname and valid Pay Address without the recipient's keyring. Add another deposit to combine notes. Use **Forward earnings** as a worker. Contacts are temporary. External outputs can be inspected but cannot be spent by this desk.
@@ -75,7 +82,7 @@ Local simulation uses the [public BSC configuration](https://pay.v2.prod.heliax.
 | Identity | The SDK makes ephemeral keyrings, derives and validates Pay Addresses, decodes public fields, and demonstrates repeatable derivation. |
 | Local ARM compilation | Real Rust-WASM resources for deposit, multi-recipient payout with change and EVM unwrap. The app computes commitments and nullifiers and signs spends with temporary authority keys. Deposit uses a placeholder Permit2 signature. |
 | Receipts | ARM v2 opens one signed output with a Merkle path. Legacy v1 signs local claims. Each local worker's storage key encrypts and authenticates their completion message with SDK AES. Decrypted notes are only shown in that worker's view. |
-| Ledger and agents | Simulated tasks, whole-unit demo USDT, local timestamps, synthetic wallet addresses and a pool held in memory. No economic value. |
+| Ledger and agents | Simulated tasks, decimal demo USDT, local timestamps, synthetic wallet addresses and a pool held in memory. No economic value. |
 | Agent tools | Local request validation, human decisions, replay checks and synthetic funding. No autonomous approval. |
 | Network | Public configuration, read-only BSC bytecode checks and read-only live pool state (commitment count, tree root, depth, forwarder USDT balance) on request. No proving backend calls, proof generation, broadcast or settlement. Live Mode explains prerequisites and offers redacted Parameters for inspection only. |
 
@@ -131,7 +138,7 @@ The local browser test starts and stops Vite preview on an available loopback po
 
 ## Known limitations
 
-Inputs are whole demo USDT. The ARM compiler uses exact bigint token units. Browser controls use bounded whole numbers. The browser, CLI and other machines do not share a ledger. No real funds or delivery to external addresses. Scope and trust limits are detailed in the API guide.
+Amounts are decimal demo USDT with up to 18 places, parsed exactly in the browser, CLI and MCP. The ARM compiler uses bigint token units. Daily and recipient limit meters show spent, remaining and a local pace estimate. The browser, CLI and other machines do not share a ledger. No real funds or delivery to external addresses. Scope and trust limits are detailed in the API guide. Cumulative disclosure checks are local warnings only.
 
 ## Prior work
 
